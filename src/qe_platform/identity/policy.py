@@ -1,0 +1,29 @@
+"""Authorization spike. Principals must eventually come from verified credentials."""
+
+from dataclasses import dataclass
+from typing import Literal
+
+Action = Literal["publish", "execute", "ingest", "manage_targets"]
+
+
+@dataclass(frozen=True)
+class Principal:
+    subject: str
+    project: str
+    kind: Literal["human", "ci"]
+    roles: frozenset[str] = frozenset()
+    scopes: frozenset[str] = frozenset()
+
+
+def allowed(principal: Principal | None, action: Action, project: str) -> bool:
+    if principal is None or not principal.subject or principal.project != project:
+        return False
+    if principal.kind == "ci":
+        return action == "ingest" and "attempts:ingest" in principal.scopes
+    roles = {
+        "publish": {"author", "admin"},
+        "execute": {"executor", "admin"},
+        "ingest": {"author", "admin"},
+        "manage_targets": {"author", "admin"},
+    }
+    return bool(principal.roles & roles[action])

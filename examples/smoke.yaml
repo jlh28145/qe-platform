@@ -1,0 +1,5 @@
+schema_version: 1
+kind: plan
+id: smoke
+title: Lumen synthetic smoke
+case_ids: [TC-SOFT-01, TC-DEVICE-01]

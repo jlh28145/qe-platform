@@ -1,0 +1,14 @@
+schema_version: 1
+kind: case
+id: TC-SOFT-01
+title: Lumen notes preserves a saved draft
+priority: high
+test_type: automated
+labels:
+- smoke
+steps:
+- action: Save a fictional note named Moonlight
+  expected: The note appears once after reload
+automation:
+  framework: pytest
+  test_id: lumen-save-draft

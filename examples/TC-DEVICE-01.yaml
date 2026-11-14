@@ -1,0 +1,11 @@
+schema_version: 1
+kind: case
+id: TC-DEVICE-01
+title: Lumen beacon enters safe idle
+priority: high
+test_type: manual
+labels:
+- smoke
+steps:
+- action: On simulated rig LUMEN-07 press idle
+  expected: The simulated output indicator turns off

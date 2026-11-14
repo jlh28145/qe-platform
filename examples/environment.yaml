@@ -1,0 +1,13 @@
+schema_version: 1
+kind: environment_profile
+id: lumen-lab
+environment_schema:
+  type: object
+  additionalProperties: false
+  required: [build_id, platform]
+  properties:
+    build_id: {type: string, minLength: 1}
+    platform: {enum: [software, simulated-device]}
+example:
+  build_id: fictional-build-01
+  platform: simulated-device
