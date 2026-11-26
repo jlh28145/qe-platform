@@ -10,6 +10,11 @@ from qe_platform.contexts.models import EnvironmentProfile
 
 
 class UniqueSafeLoader(yaml.SafeLoader):
+    def compose_node(self, parent: Any, index: Any) -> yaml.Node | None:
+        if self.check_event(yaml.AliasEvent):
+            raise ValueError("YAML aliases are unsupported; use explicit definition values")
+        return super().compose_node(parent, index)
+
     def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
         result: dict[Any, Any] = {}
         for key_node, value_node in node.value:
@@ -35,15 +40,28 @@ def validate_tree(root: Path) -> Catalog:
     paths = sorted(set(root.rglob("*.yaml")) | set(root.rglob("*.yml")))
     if not paths:
         raise ValueError(f"{root}: no YAML definitions found")
-    catalog = Catalog()
-    errors: list[str] = []
-    seen: dict[tuple[str, str], Path] = {}
-    plan_paths: dict[str, Path] = {}
+    documents = []
     for path in paths:
         try:
-            if path.stat().st_size > 1_000_000:
+            with path.open("rb") as stream:
+                documents.append((str(path), stream.read(1_000_001)))
+        except OSError as exc:
+            raise ValueError(f"{path}: cannot read definition") from exc
+    return validate_documents(documents)
+
+
+def validate_documents(documents: list[tuple[str, bytes]]) -> Catalog:
+    if not documents:
+        raise ValueError("no YAML definitions found")
+    catalog = Catalog()
+    errors: list[str] = []
+    seen: dict[tuple[str, str], str] = {}
+    plan_paths: dict[str, str] = {}
+    for path, content in documents:
+        try:
+            if len(content) > 1_000_000:
                 raise ValueError("definition exceeds 1 MB")
-            data = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueSafeLoader)
+            data = yaml.load(content.decode("utf-8"), Loader=UniqueSafeLoader)
             if not isinstance(data, dict):
                 raise ValueError("expected one YAML mapping")
             kind = data.get("kind")

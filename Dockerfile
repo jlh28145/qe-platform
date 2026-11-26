@@ -1,8 +1,12 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY pyproject.toml README.md ./
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir uv==0.11.2
+COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
-RUN pip install --no-cache-dir . && useradd --create-home qe
+RUN uv sync --locked --no-dev --no-editable --no-cache && useradd --create-home qe
+ENV PATH="/app/.venv/bin:$PATH"
 COPY alembic.ini ./
 COPY alembic ./alembic
 USER qe

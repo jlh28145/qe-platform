@@ -135,11 +135,12 @@ def test_ci_policy() -> None:
 
 
 def test_health_only_api(monkeypatch: pytest.MonkeyPatch) -> None:
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000))
     assert client.get("/health").json() == {"status": "ok"}
     monkeypatch.setattr("qe_platform.api.database_ready", lambda: False)
     assert client.get("/ready").status_code == 503
     monkeypatch.setattr("qe_platform.api.database_ready", lambda: True)
     assert client.get("/ready").status_code == 200
-    for path in ["/api/v1/plans/publish", "/api/v1/runs", "/api/v1/runs/demo/attempts", "/health"]:
+    assert client.post("/api/v1/plans/publish", json={}).status_code == 401
+    for path in ["/api/v1/runs", "/api/v1/runs/demo/attempts", "/health"]:
         assert client.post(path, json={}).status_code in {404, 405}

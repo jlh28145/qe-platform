@@ -1,19 +1,70 @@
-from fastapi import FastAPI
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, Response
 from fastapi.responses import JSONResponse
 
 from qe_platform.db import database_ready
+from qe_platform.identity.config import AuthSettings
+from qe_platform.identity.http import authentication_dependency, project_principal, require_action
+from qe_platform.identity.policy import Action, allowed
+from qe_platform.identity.tokens import TokenVerifier, VerifiedIdentity
+from qe_platform.plans.contracts import PublicationError
+from qe_platform.plans.http import plans_router, publication_error
 
-app = FastAPI(title="QE Platform", version="0.1.0")
 
-
-@app.get("/health")
-def health() -> dict[str, str]:
-    return {"status": "ok"}
-
-
-@app.get("/ready")
-def ready() -> JSONResponse:
-    ok = database_ready()
-    return JSONResponse(
-        {"status": "ready" if ok else "unavailable"}, status_code=200 if ok else 503
+def create_app(settings: AuthSettings | None = None) -> FastAPI:
+    settings = settings or AuthSettings()
+    application = FastAPI(
+        title="QE Platform",
+        version="0.1.0",
+        swagger_ui_parameters={"persistAuthorization": False},
+        swagger_ui_init_oauth={
+            "clientId": settings.human_client_ids[0],
+            "usePkceWithAuthorizationCodeGrant": True,
+            "scopes": "openid",
+        },
     )
+    verifier = TokenVerifier(settings)
+    application.state.token_verifier = verifier
+    authenticate = authentication_dependency(settings, verifier)
+    application.add_exception_handler(PublicationError, publication_error)
+    application.include_router(plans_router(authenticate))
+
+    @application.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @application.get("/ready")
+    def ready() -> JSONResponse:
+        ok = database_ready()
+        return JSONResponse(
+            {"status": "ready" if ok else "unavailable"}, status_code=200 if ok else 503
+        )
+
+    @application.get("/api/v1/projects/{project}/identity")
+    def identity(
+        project: str, actor: Annotated[VerifiedIdentity, Depends(authenticate)]
+    ) -> dict[str, Any]:
+        principal = project_principal(actor, project)
+        actions: list[Action] = ["publish", "execute", "ingest", "manage_targets"]
+        return {
+            "subject": principal.subject,
+            "issuer": actor.issuer,
+            "kind": principal.kind,
+            "project": project,
+            "roles": sorted(principal.roles),
+            "permissions": [action for action in actions if allowed(principal, action, project)],
+        }
+
+    @application.get("/api/v1/projects/{project}/access/{action}", status_code=204)
+    def access(
+        project: str, action: Action, actor: Annotated[VerifiedIdentity, Depends(authenticate)]
+    ) -> Response:
+        """Check a permission without performing a mutation."""
+        require_action(project_principal(actor, project), action, project)
+        return Response(status_code=204)
+
+    return application
+
+
+app = create_app()

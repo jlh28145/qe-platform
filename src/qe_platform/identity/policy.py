@@ -1,4 +1,4 @@
-"""Authorization spike. Principals must eventually come from verified credentials."""
+"""Project authorization for principals derived from verified credentials."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -13,6 +13,7 @@ class Principal:
     kind: Literal["human", "ci"]
     roles: frozenset[str] = frozenset()
     scopes: frozenset[str] = frozenset()
+    issuer: str = ""
 
 
 def allowed(principal: Principal | None, action: Action, project: str) -> bool:

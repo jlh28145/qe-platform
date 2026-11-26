@@ -1,8 +1,9 @@
-# QE Platform — M0 Foundation
+# QE Platform — Foundation and M1 Publication
 
 Independent, original Quality Engineering Management Platform for small teams. Python 3.12+,
 FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. This is a development foundation;
-manual execution, publication, ingestion and evidence workflows are not implemented.
+manual execution, ingestion and evidence workflows are not implemented. Immutable plan
+publication and its identity boundary are implemented.
 
 ## Setup
 
@@ -23,8 +24,8 @@ uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
 `GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
-and migration 0001 is applied. Database details are never returned to clients. There are
-no write endpoints or authentication bypasses. Environment variables configure the app;
+and migration 0002 is applied. Database details are never returned to clients. There are
+no authentication bypasses. Publication is an authenticated author/admin write. Environment variables configure the app;
 it deliberately does not auto-load `.env`.
 
 ```bash
@@ -80,9 +81,9 @@ src/qe_platform/
   api.py, cli.py, db.py       # adapters and foundation persistence
   catalog/                   # case schema and definition validation
   contexts/                  # inline environment JSON Schema validation
-  plans/                     # pure versioned snapshot canonicalization
-  identity/                  # authorization policy spike, no credential verifier
-alembic/versions/0001_projects.py
+  plans/                     # pinned Git publication and immutable snapshots
+  identity/                  # OIDC verification and project authorization
+alembic/versions/            # project foundation + immutable publication
 tests/                       # negative/integrity tests and real PostgreSQL smoke test
 examples/                    # fictional Lumen software and simulated beacon cases
 .github/workflows/ci.yml      # lint, types, tests, package and container build
@@ -107,11 +108,28 @@ There are no backend URL fetches. YAML uses safe loading, rejects duplicate/non-
 and limits files to 1 MB. Treat authoring trees as reviewed Git content; parser resource limits
 for a future remotely supplied definition service need a separate security review.
 
-The project contains only synthetic fixtures. An open-source license choice is pending;
-no license grant is assumed on the owner's behalf.
+The project contains only synthetic fixtures and is available under the [MIT License](LICENSE).
 
 Local defaults use PostgreSQL port 55432 and API port 8001 to avoid common service conflicts.
 Set `QE_POSTGRES_PORT` and the port in `QE_DATABASE_URL` together when choosing another DB port.
 If startup fails, resolve that error before migrations; a password failure after a bind failure
 can mean the client reached a different database already using that port. Do not reset volumes
 or stop unrelated services to resolve a port conflict.
+
+## M1 identity boundary
+
+The first M1 increment adds opt-in Keycloak sign-in and verified project permissions.
+Follow [local identity setup](docs/development/identity.md) for generated credentials, Swagger
+sign-in, scoped CI verification and the real-provider tests. The default M0 startup still works
+with auth disabled. Immutable publication is available; runs and manual execution UI are subsequent increments.
+See [ADR-0009](docs/architecture/decisions/0009-oidc-authentication-boundary.md).
+
+## Publish an immutable plan
+
+Follow [publication setup and walkthrough](docs/development/publication.md) to migrate to
+0002, configure an allowlisted Git source and publish through Swagger. Published versions
+retain complete selected case content even after Git changes or becomes unavailable.
+See [ADR-0010](docs/architecture/decisions/0010-immutable-plan-publication.md) for transaction,
+idempotency and database immutability decisions.
+
+Verification and scope: [M1 publication implementation record](docs/planning/m1-publication-implementation.md).

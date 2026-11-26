@@ -22,11 +22,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
-          version: "0.9.11"
+          version: "0.11.2"
       - run: uv sync --locked --python 3.12
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy src tests
+      - run: uv run mypy src tests scripts
       - run: uv run pytest -q
       - run: uv run qe validate examples
       - run: uv run qe hash-plan examples smoke
@@ -36,3 +36,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t qe-platform:ci .
+  identity:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: qe
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: qe_identity_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U qe -d qe_identity_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://qe:ci-only-password@127.0.0.1:5432/qe_identity_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.2"
+      - run: uv sync --locked --python 3.12
+      - run: uv run python scripts/prepare_identity.py
+      - name: Allow the provider to read its private realm import
+        # Hosted runner UID may differ from Keycloak's UID 1000. Retain mode 600.
+        run: sudo chown 1000:0 .local/identity/qe-local-realm.json
+      - run: docker compose -f compose.identity.yaml --profile identity up -d --wait --wait-timeout 180 keycloak
+      - name: Verify real provider sign-in and machine scopes
+        run: |
+          source .local/identity/env.sh
+          QE_TEST_KEYCLOAK=1 uv run pytest tests/test_keycloak.py tests/test_publication_keycloak.py -q
+      - if: failure()
+        run: docker compose -f compose.identity.yaml --profile identity logs keycloak
+      - if: always()
+        run: docker compose -f compose.identity.yaml --profile identity down
