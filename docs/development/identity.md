@@ -1,7 +1,8 @@
 # Local identity development
 
-The first M1 increment adds a real Keycloak access-token boundary. It does not yet publish
-plans, create runs or record attempts. M0 startup still works with auth disabled; protected
+This guide covers the Keycloak access-token boundary. Plan publication and frozen run creation
+are covered in publication.md and runs.md; result entry remains a subsequent increment.
+M0 startup still works with auth disabled; protected
 identity routes require credentials and fail closed. No identity is inferred from request
 JSON, cookies, X-User/X-Roles headers, or an API demo switch.
 
@@ -48,7 +49,8 @@ Try these routes in Swagger after sign-in:
 Anonymous calls return 401 with a Bearer challenge. Valid identities outside a project's
 membership return 403. Invalid credentials return 401; disabled/unavailable identity returns
 503 for requests supplying credentials. Health remains public. `/ready` still checks database
-migration readiness, not provider availability. No business write endpoints have been added.
+migration readiness, not provider availability. Publication, target registration and run creation
+are authenticated author/admin operations.
 
 ## Machine credentials and permission model
 

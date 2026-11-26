@@ -1,5 +1,6 @@
 schema_version: 1
 kind: environment_profile
+version: 1
 id: lumen-lab
 environment_schema:
   type: object

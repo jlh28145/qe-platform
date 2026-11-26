@@ -6,7 +6,7 @@ import yaml
 from pydantic import ValidationError
 
 from qe_platform.catalog.models import Case, Plan
-from qe_platform.contexts.models import EnvironmentProfile
+from qe_platform.contexts.models import EnvironmentProfile, TargetProfile
 
 
 class UniqueSafeLoader(yaml.SafeLoader):
@@ -32,6 +32,7 @@ class Catalog:
     cases: dict[str, Case] = field(default_factory=dict)
     plans: dict[str, Plan] = field(default_factory=dict)
     profiles: dict[str, EnvironmentProfile] = field(default_factory=dict)
+    target_profiles: dict[str, TargetProfile] = field(default_factory=dict)
 
 
 def validate_tree(root: Path) -> Catalog:
@@ -65,14 +66,17 @@ def validate_documents(documents: list[tuple[str, bytes]]) -> Catalog:
             if not isinstance(data, dict):
                 raise ValueError("expected one YAML mapping")
             kind = data.get("kind")
-            models: dict[str, type[Case] | type[Plan] | type[EnvironmentProfile]] = {
+            models: dict[
+                str, type[Case] | type[Plan] | type[EnvironmentProfile] | type[TargetProfile]
+            ] = {
                 "case": Case,
                 "plan": Plan,
                 "environment_profile": EnvironmentProfile,
+                "target_profile": TargetProfile,
             }
             model = models.get(kind) if isinstance(kind, str) else None
             if model is None:
-                raise ValueError("kind: expected case, plan or environment_profile")
+                raise ValueError("kind: expected case, plan, environment_profile or target_profile")
             definition = model.model_validate(data)
             key = (str(kind), definition.id)
             if key in seen:
@@ -85,8 +89,10 @@ def validate_documents(documents: list[tuple[str, bytes]]) -> Catalog:
             elif isinstance(definition, Plan):
                 catalog.plans[definition.id] = definition
                 plan_paths[definition.id] = path
-            else:
+            elif isinstance(definition, EnvironmentProfile):
                 catalog.profiles[definition.id] = definition
+            else:
+                catalog.target_profiles[definition.id] = definition
         except (
             ValueError,
             TypeError,

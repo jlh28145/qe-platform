@@ -1,9 +1,9 @@
-# QE Platform — Foundation and M1 Publication
+# QE Platform — Foundation and Frozen Run Contexts
 
 Independent, original Quality Engineering Management Platform for small teams. Python 3.12+,
 FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. This is a development foundation;
 manual execution, ingestion and evidence workflows are not implemented. Immutable plan
-publication and its identity boundary are implemented.
+publication, run creation with frozen context, and their identity boundary are implemented.
 
 ## Setup
 
@@ -24,8 +24,9 @@ uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
 `GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
-and migration 0002 is applied. Database details are never returned to clients. There are
-no authentication bypasses. Publication is an authenticated author/admin write. Environment variables configure the app;
+and migration 0003 is applied. Database details are never returned to clients. There are
+no authentication bypasses. Publication, target registration and run creation require author/admin
+permissions. Environment variables configure the app;
 it deliberately does not auto-load `.env`.
 
 ```bash
@@ -80,10 +81,11 @@ use only for disposable development data. Prefer restoring a tested backup for o
 src/qe_platform/
   api.py, cli.py, db.py       # adapters and foundation persistence
   catalog/                   # case schema and definition validation
-  contexts/                  # inline environment JSON Schema validation
+  contexts/                  # profile validation, target registry and frozen context
   plans/                     # pinned Git publication and immutable snapshots
+  execution/                 # run creation and fixed plan/target membership
   identity/                  # OIDC verification and project authorization
-alembic/versions/            # project foundation + immutable publication
+alembic/versions/            # project foundation, publication and frozen runs
 tests/                       # negative/integrity tests and real PostgreSQL smoke test
 examples/                    # fictional Lumen software and simulated beacon cases
 .github/workflows/ci.yml      # lint, types, tests, package and container build
@@ -91,7 +93,7 @@ compose.yaml, Dockerfile, uv.lock
 docs/                        # original architecture pack and implementation records
 ```
 
-Execution, evidence, ingestion and gates modules will be introduced when their behavior is
+Evidence, ingestion and gates modules will be introduced when their behavior is
 implemented. See [M0 decisions](docs/architecture/decisions/0008-m0-foundation.md) and
 [implementation report](docs/planning/m0-implementation.md).
 
@@ -121,15 +123,25 @@ or stop unrelated services to resolve a port conflict.
 The first M1 increment adds opt-in Keycloak sign-in and verified project permissions.
 Follow [local identity setup](docs/development/identity.md) for generated credentials, Swagger
 sign-in, scoped CI verification and the real-provider tests. The default M0 startup still works
-with auth disabled. Immutable publication is available; runs and manual execution UI are subsequent increments.
+with auth disabled. Publication and frozen run creation are available; result entry and the
+execution UI are subsequent increments.
 See [ADR-0009](docs/architecture/decisions/0009-oidc-authentication-boundary.md).
 
 ## Publish an immutable plan
 
 Follow [publication setup and walkthrough](docs/development/publication.md) to migrate to
-0002, configure an allowlisted Git source and publish through Swagger. Published versions
+the current head, configure an allowlisted Git source and publish through Swagger. Published versions
 retain complete selected case content even after Git changes or becomes unavailable.
 See [ADR-0010](docs/architecture/decisions/0010-immutable-plan-publication.md) for transaction,
 idempotency and database immutability decisions.
 
 Verification and scope: [M1 publication implementation record](docs/planning/m1-publication-implementation.md).
+
+## Two-run context slice
+
+Follow the [two-run walkthrough](docs/development/runs.md) to register a fictional unit and
+create two independent runs of one plan against distinct build/firmware configurations.
+The [design decision](docs/architecture/decisions/0011-frozen-run-contexts.md) explains pinned
+profiles, snapshot ownership, retry behavior and database enforcement.
+
+Verification and remaining scope: [frozen run implementation record](docs/planning/m1-run-contexts-implementation.md).

@@ -142,5 +142,6 @@ def test_health_only_api(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("qe_platform.api.database_ready", lambda: True)
     assert client.get("/ready").status_code == 200
     assert client.post("/api/v1/plans/publish", json={}).status_code == 401
-    for path in ["/api/v1/runs", "/api/v1/runs/demo/attempts", "/health"]:
+    assert client.post("/api/v1/runs", json={}).status_code == 401
+    for path in ["/api/v1/runs/demo/attempts", "/health"]:
         assert client.post(path, json={}).status_code in {404, 405}

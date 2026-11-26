@@ -6,6 +6,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from qe_platform.catalog.models import Identifier
+from qe_platform.errors import DomainError
 
 Commit = Annotated[str, Field(pattern=r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")]
 ProjectSlug = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,79}$")]
@@ -47,13 +48,8 @@ class PublicationSettings(BaseSettings):
     sources: dict[str, GitSource] = Field(default_factory=dict)
 
 
-class PublicationError(Exception):
-    def __init__(self, status: int, code: str, message: str, details: str = "") -> None:
-        self.status = status
-        self.code = code
-        self.message = message
-        self.details = details
-        super().__init__(message)
+class PublicationError(DomainError):
+    pass
 
 
 class PublisherIdentity(BaseModel):

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-Action = Literal["publish", "execute", "ingest", "manage_targets"]
+Action = Literal["publish", "execute", "ingest", "manage_targets", "create_run"]
 
 
 @dataclass(frozen=True)
@@ -26,5 +26,6 @@ def allowed(principal: Principal | None, action: Action, project: str) -> bool:
         "execute": {"executor", "admin"},
         "ingest": {"author", "admin"},
         "manage_targets": {"author", "admin"},
+        "create_run": {"author", "admin"},
     }
     return bool(principal.roles & roles[action])

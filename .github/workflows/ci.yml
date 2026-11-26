@@ -65,7 +65,7 @@ jobs:
       - name: Verify real provider sign-in and machine scopes
         run: |
           source .local/identity/env.sh
-          QE_TEST_KEYCLOAK=1 uv run pytest tests/test_keycloak.py tests/test_publication_keycloak.py -q
+          QE_TEST_KEYCLOAK=1 uv run pytest tests/test_keycloak.py tests/test_publication_keycloak.py tests/test_runs_keycloak.py -q
       - if: failure()
         run: docker compose -f compose.identity.yaml --profile identity logs keycloak
       - if: always()

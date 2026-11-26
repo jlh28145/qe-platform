@@ -18,7 +18,7 @@ def validate(path: Path) -> None:
         raise typer.Exit(1) from exc
     typer.echo(
         f"Valid: {len(catalog.cases)} cases, {len(catalog.plans)} plans, "
-        f"{len(catalog.profiles)} profiles"
+        f"{len(catalog.profiles)} profiles, {len(catalog.target_profiles)} target profiles"
     )
 
 
