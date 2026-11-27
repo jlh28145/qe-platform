@@ -227,6 +227,21 @@ def verify(directory: Path) -> None:
         unchanged = call("GET", "/api/v1/runs/" + b["run_id"])
         assert unchanged["revision"] == 0 and unchanged["environment"] != a["environment"]
         assert unchanged["plan_digest"] == a["plan_digest"]
+        compared = call(
+            "GET",
+            "/api/v1/run-comparison",
+            params={
+                "left_run_id": a["run_id"],
+                "right_run_id": b["run_id"],
+                "left_revision": 4,
+                "right_revision": 0,
+            },
+        )
+        assert compared["same_plan_version"]
+        assert compared["left"]["totals"]["passed"] == 2
+        assert compared["right"]["totals"]["not_run"] == 2
+        assert any(item["path"].endswith("/build_id") for item in compared["context_differences"])
+
     manifest = {
         "origin": origin,
         "run_a": a["run_id"],

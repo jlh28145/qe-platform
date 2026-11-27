@@ -70,7 +70,10 @@ is replayed using its retained submission UUID.
 6. Download JSON and Markdown from **Run summary**. Both bind revision 4 and its content digest.
 7. Open Run B using `run_b`. It shares the published plan but has build/firmware B, revision 0,
    and both cases `not_run`. Results and contexts from Run A have not leaked into it.
-8. Switch accounts to **demo-executor** to see result entry but no gate-evaluation action;
+8. Return to the project workspace and choose Run A as left comparison and Run B as right.
+   Compare their pinned revisions: both share a plan, while build/firmware and case outcomes differ.
+   Clear or set revisions explicitly to inspect historical points without changing either run.
+9. Switch accounts to **demo-executor** to see result entry but no gate-evaluation action;
    **demo-viewer** can inspect history without writing. Passwords are from this demo's directory.
 
 The generated realm has author/executor/viewer/admin accounts. Admin includes evaluation permission;

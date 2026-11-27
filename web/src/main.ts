@@ -1,3 +1,4 @@
+import { mountComparison } from "./comparison";
 import { mountProjects } from "./projects";
 import { UserManager, WebStorageStateStore } from "oidc-client-ts";
 
@@ -1238,6 +1239,7 @@ async function start() {
     if (user && !user.expired && runId) await refresh(true);
     else if (user && !user.expired) {
       notify("Choose a project run, or create a new frozen run as an author.");
+      mountComparison(api, notify);
       await mountProjects(api, notify, (identity) => {
         identityLabel = `Signed in · ${identity.roles.join(", ")}`;
         renderSession(true);

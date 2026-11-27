@@ -54,6 +54,38 @@
           <button id="more-runs" type="button" class="secondary" hidden>
             Load more runs
           </button>
+          <form id="comparison-form" class="card">
+            <h2>Compare two runs</h2>
+            <p>
+              Choose runs from the list or paste their IDs. Leave revisions
+              blank for latest; results pin the actual revisions.
+            </p>
+            <fieldset id="comparison-fields">
+              <label for="compare-left">Left run ID</label
+              ><input id="compare-left" required />
+              <label for="compare-left-revision">Left revision (optional)</label
+              ><input
+                id="compare-left-revision"
+                type="number"
+                min="0"
+                max="2147483647"
+                step="1"
+              />
+              <label for="compare-right">Right run ID</label
+              ><input id="compare-right" required />
+              <label for="compare-right-revision"
+                >Right revision (optional)</label
+              ><input
+                id="compare-right-revision"
+                type="number"
+                min="0"
+                max="2147483647"
+                step="1"
+              />
+              <button type="submit">Compare runs</button>
+            </fieldset>
+            <div id="comparison-result" aria-live="polite"></div>
+          </form>
           <form id="create-run-form" class="card" hidden>
             <h2>Create a frozen run</h2>
             <p class="muted">

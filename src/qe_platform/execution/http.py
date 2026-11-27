@@ -19,6 +19,7 @@ from qe_platform.execution.attempt_contracts import (
 )
 from qe_platform.execution.attempt_service import AttemptService
 from qe_platform.execution.browse import RunBrowser
+from qe_platform.execution.comparison import ComparisonService, RunComparison
 from qe_platform.execution.contracts import (
     CreateRun,
     PlanChoicePage,
@@ -53,6 +54,21 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
             ) from exc
         finally:
             engine.dispose()
+
+    @router.get("/run-comparison", response_model=RunComparison)
+    def compare_runs(
+        left_run_id: UUID,
+        right_run_id: UUID,
+        response: Response,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        left_revision: Annotated[int | None, Query(ge=0, le=2147483647)] = None,
+        right_revision: Annotated[int | None, Query(ge=0, le=2147483647)] = None,
+    ) -> dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        return ComparisonService(engine).compare(
+            left_run_id, right_run_id, identity, left_revision, right_revision
+        )
 
     @router.post(
         "/projects/{project}/targets",

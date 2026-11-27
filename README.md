@@ -6,6 +6,9 @@ immutable publication, frozen runs, manual attempt APIs and run closure are impl
 The execution workspace supports guided runs, evidence references and authenticated JUnit imports.
 Immutable release-gate evaluations are available; evidence uploads/alignment remain subsequent increments.
 
+Signed-in project readers can [compare frozen runs](docs/development/run-comparison.md), including
+pinned historical outcomes and build/target configuration differences.
+
 ## Portfolio demo
 
 For a separate Docker stack with generated credentials and a verified two-run/gate walkthrough,

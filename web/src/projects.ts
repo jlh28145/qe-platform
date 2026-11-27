@@ -187,6 +187,21 @@ export async function mountProjects(
         ),
         el("p", `${item.created_at} · ${item.run_id}`),
       );
+      for (const side of ["left", "right"]) {
+        const choose = el(
+          "button",
+          `Use as ${side} comparison`,
+        ) as HTMLButtonElement;
+        choose.type = "button";
+        choose.className = "secondary";
+        choose.onclick = () => {
+          $<HTMLInputElement>(`compare-${side}`).value = item.run_id;
+          $<HTMLInputElement>(`compare-${side}-revision`).value = String(
+            item.revision,
+          );
+        };
+        row.append(choose);
+      }
       $("project-runs").append(row);
     }
     if (reset && !page.items.length)

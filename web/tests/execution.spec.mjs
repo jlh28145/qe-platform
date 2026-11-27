@@ -561,3 +561,45 @@ test("gate evaluations preserve a failure after later passing attempts", async (
   await expect(original).toContainText("Historical decision");
   await page.screenshot({ path: "/tmp/qe-gate-history.png", fullPage: true });
 });
+
+test("viewer compares pinned independent runs without changing history", async ({
+  page,
+}) => {
+  const a = process.env.QE_BROWSER_ACCEPTANCE_A;
+  const b = process.env.QE_BROWSER_ACCEPTANCE_B;
+  await page.goto(`${base}/runs/${a}/execute`);
+  await login(page, "demo-viewer");
+  await page.goto(`${base}/ui/`);
+  await expect(page.locator("#comparison-form")).toBeVisible();
+  const row = page.locator("#project-runs article").filter({ hasText: a });
+  await row
+    .getByRole("button", { name: "Use as left comparison", exact: true })
+    .click();
+  await expect(page.locator("#compare-left")).toHaveValue(a);
+  await page.locator("#compare-right").fill(b);
+  await page.getByRole("button", { name: "Compare runs", exact: true }).click();
+  const result = page.locator("#comparison-result");
+  await expect(result).toContainText("Same published plan version.");
+  await expect(result).toContainText("TC-DEVICE-01: failed → passed");
+  await expect(result).toContainText("TC-SOFT-01: passed → blocked");
+  await expect(page.locator("#compare-left-revision")).toHaveValue("2");
+  await expect(page.locator("#compare-right-revision")).toHaveValue("2");
+  await result
+    .locator("details")
+    .filter({ hasText: "/build_id" })
+    .locator("summary")
+    .click();
+  await expect(result).toContainText("acceptance-build-A");
+  await expect(result).toContainText("acceptance-build-B");
+  await page.locator("#compare-left-revision").fill("0");
+  await page.getByRole("button", { name: "Compare runs", exact: true }).click();
+  await expect(result).toContainText("TC-DEVICE-01: not_run → passed");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await result.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/qe-run-comparison.png", fullPage: true });
+});
