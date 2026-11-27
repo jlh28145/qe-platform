@@ -6,6 +6,12 @@ immutable publication, frozen runs, manual attempt APIs and run closure are impl
 The execution workspace supports guided runs, evidence references and authenticated JUnit imports.
 Immutable release-gate evaluations are available; evidence uploads/alignment remain subsequent increments.
 
+## Portfolio demo
+
+For a separate Docker stack with generated credentials and a verified two-run/gate walkthrough,
+use the [isolated Docker demo](docs/development/docker-demo.md). It leaves your existing development
+stack separate and includes an optional recorded browser tour.
+
 ## Setup
 
 Install Python 3.12+ and uv; Docker Compose is needed for the database.

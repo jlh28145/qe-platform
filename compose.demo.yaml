@@ -1,0 +1,103 @@
+# Isolated local-only demo. Always supply its private --env-file.
+name: qe-portfolio-demo
+x-backend: &backend
+  image: qe-platform:portfolio-demo
+  build: .
+  env_file: ["${QE_DEMO_DIRECTORY:?prepare demo first}/api.env"]
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: qe_demo
+      POSTGRES_DB: qe_demo
+      POSTGRES_PASSWORD: ${QE_DEMO_DB_PASSWORD:?prepare demo first}
+    volumes: [demo_postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U qe_demo -d qe_demo]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  identity-input:
+    image: python:3.12-slim
+    network_mode: none
+    user: "0:0"
+    read_only: true
+    volumes:
+      - ${QE_DEMO_DIRECTORY}/identity/qe-local-realm.json:/input/realm.json:ro
+      - demo_identity_import:/output
+    command:
+      - python
+      - -c
+      - >-
+        import os, pathlib, shutil;
+        destination=pathlib.Path('/output/qe-local-realm.json');
+        shutil.copyfile('/input/realm.json', destination);
+        os.chmod(destination, 0o600); os.chown(destination, 1000, 0)
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    depends_on:
+      identity-input: {condition: service_completed_successfully}
+    command: [start-dev, --import-realm]
+    env_file: ["${QE_DEMO_DIRECTORY}/identity/keycloak.env"]
+    environment:
+      KC_HEALTH_ENABLED: "true"
+      KC_HTTP_PORT: ${QE_DEMO_IDP_PORT}
+      KC_HOSTNAME: http://127.0.0.1:${QE_DEMO_IDP_PORT}
+    ports:
+      - "127.0.0.1:${QE_DEMO_IDP_PORT}:${QE_DEMO_IDP_PORT}"
+      - "127.0.0.1:${QE_DEMO_API_PORT}:8001"
+    volumes:
+      - demo_identity_import:/opt/keycloak/data/import:ro
+      - demo_keycloak:/opt/keycloak/data
+    healthcheck:
+      test:
+        - CMD
+        - /bin/bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000;
+          printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
+          IFS= read -r status <&3; [[ "$$status" == *" 200 "* ]]
+      start_period: 60s
+      interval: 5s
+      timeout: 3s
+      retries: 24
+  migrate:
+    <<: *backend
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: [alembic, upgrade, head]
+  api:
+    <<: *backend
+    # Both containers resolve the public loopback issuer to the same Keycloak listener.
+    network_mode: service:keycloak
+    user: "${QE_DEMO_UID}:${QE_DEMO_GID}"
+    depends_on:
+      keycloak: {condition: service_healthy, restart: true}
+      migrate: {condition: service_completed_successfully}
+    volumes:
+      - ${QE_DEMO_DIRECTORY}/definitions/source:/demo/source:ro
+    command: [uvicorn, qe_platform.api:app, --host, 127.0.0.1, --port, "8000", --no-access-log, --no-proxy-headers]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  proxy:
+    image: nginx:1.28-alpine
+    network_mode: service:keycloak
+    depends_on:
+      api: {condition: service_healthy}
+      keycloak: {condition: service_healthy, restart: true}
+    volumes:
+      - ${QE_DEMO_DIRECTORY}/nginx.conf:/etc/nginx/nginx.conf:ro
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8001/ready]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  demo_postgres:
+  demo_keycloak:
+  demo_identity_import:

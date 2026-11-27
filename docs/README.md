@@ -1,6 +1,8 @@
 # QE Management Platform — Architecture Review Pack (v0.1)
 
-Personal, independently developed open-source portfolio project. **These files are designs, not an implemented application.** No NODA/PDW proprietary code, data, assets, or employer-specific test scenarios are included.
+Personal, independently developed open-source portfolio project. The architecture files preserve the original review baseline; implemented behavior is documented in the development guides and implementation records. No NODA/PDW proprietary code, data, assets, or employer-specific test scenarios are included.
+
+For the current runnable demonstration, start with the [isolated Docker demo](development/docker-demo.md).
 
 ## Start here
 
@@ -8,7 +10,7 @@ Personal, independently developed open-source portfolio project. **These files a
 2. [`architecture/overview.md`](architecture/overview.md) — Components, data flows, interfaces, deployment, risks, boundaries.
 3. [`architecture/domain-model.md`](architecture/domain-model.md) — Logical model and integrity rules.
 4. [`architecture/api-contract-sketch.md`](architecture/api-contract-sketch.md) — Sample request/response shapes and failure codes.
-5. [`architecture/decisions/`](architecture/decisions/) — Seven ADRs with alternatives and consequences.
+5. [`architecture/decisions/`](architecture/decisions/) — Baseline and implementation ADRs with alternatives and consequences.
 6. [`planning/mvp-backlog.md`](planning/mvp-backlog.md) — M0–M3 user stories, acceptance criteria, and P1 deferrals.
 7. [`requirements/spec-v0.4.md`](requirements/spec-v0.4.md) — Preserved discovery baseline as input; not overwritten.
 
