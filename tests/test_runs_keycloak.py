@@ -79,4 +79,18 @@ def test_real_two_run_context_slice(
         assert client.get("/api/v1/runs/" + a["run_id"], headers=execute_headers).json() == a
         assert client.get("/api/v1/runs/" + b["run_id"], headers=execute_headers).json() == b
         assert client.post("/api/v1/runs", headers=headers, json=body).status_code == 200
+        listed = client.get("/api/v1/projects/lumen-demo/runs", headers=execute_headers)
+        assert listed.status_code == 200
+        assert {item["run_id"] for item in listed.json()["items"]} == {a["run_id"], b["run_id"]}
+        plans = client.get("/api/v1/projects/lumen-demo/plans", headers=execute_headers)
+        assert plans.status_code == 200 and plans.json()["items"][0]["case_count"] == 2
+        profiles = "/api/v1/plans/" + plan + "/profiles"
+        assert client.get(profiles, headers=headers).status_code == 200
+        assert client.get(profiles, headers=execute_headers).status_code == 403
+        assert client.get("/api/v1/projects/lumen-demo/runs").status_code == 401
+        assert (
+            client.get("/api/v1/projects/lumen-demo/runs?limit=101", headers=headers).status_code
+            == 422
+        )
+
     assert run_counts(publication_engine) == (2, 2, 2, 2, 4)

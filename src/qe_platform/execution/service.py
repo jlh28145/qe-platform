@@ -11,6 +11,7 @@ from qe_platform.db import Project
 from qe_platform.errors import DomainError
 from qe_platform.execution.contracts import CreateRun
 from qe_platform.execution.models import Run, RunCase, RunTarget
+from qe_platform.execution.projection import closure_view, event_state, latest_attempts
 from qe_platform.identity.policy import Principal
 from qe_platform.identity.tokens import VerifiedIdentity
 from qe_platform.plans.contracts import PublicationSettings
@@ -38,6 +39,8 @@ def run_view(session: Session, run: Run, project: str) -> dict[str, Any]:
         .where(RunTarget.run_id == run.id)
         .order_by(RunTarget.target_id)
     ).all()
+    revision, status, closure = event_state(session, run.id)
+    latest = latest_attempts(session, run.id, revision)
     return {
         "run_id": str(run.id),
         "project_id": project,
@@ -45,7 +48,9 @@ def run_view(session: Session, run: Run, project: str) -> dict[str, Any]:
         "published_label": plan.published_label,
         "plan_digest": plan.canonical_digest,
         "submission_id": str(run.submission_id),
-        "status": "created",
+        "status": status,
+        "revision": revision,
+        "closure": closure_view(closure) if closure else None,
         "created_at": run.created_at.isoformat(),
         "created_by": {"subject": run.created_subject, "issuer": run.created_issuer},
         "environment": context_view(environment),
@@ -61,7 +66,12 @@ def run_view(session: Session, run: Run, project: str) -> dict[str, Any]:
             {
                 "run_case_id": str(case.id),
                 "case_id": case.case_id,
-                "status": "not_run",
+                "status": latest[case.id]["outcome"] if case.id in latest else "not_run",
+                "latest_attempt_id": str(latest[case.id]["id"]) if case.id in latest else None,
+                "latest_run_target_id": latest[case.id]["run_target_id"]
+                if case.id in latest
+                else None,
+                "attempt_count": latest[case.id]["attempt_count"] if case.id in latest else 0,
                 "revision_digest": item.revision_digest,
                 "definition": item.case_content,
             }

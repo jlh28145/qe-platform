@@ -2,7 +2,7 @@ from collections.abc import Callable, Iterator
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -10,7 +10,22 @@ from qe_platform.contexts.contracts import RegisterTarget, TargetList, TargetVie
 from qe_platform.contexts.service import TargetService
 from qe_platform.db import Settings
 from qe_platform.errors import DomainError
-from qe_platform.execution.contracts import CreateRun, RunView
+from qe_platform.execution.attempt_contracts import (
+    AttemptPage,
+    AttemptView,
+    CloseRun,
+    ClosureView,
+    SubmitAttempt,
+)
+from qe_platform.execution.attempt_service import AttemptService
+from qe_platform.execution.browse import RunBrowser
+from qe_platform.execution.contracts import (
+    CreateRun,
+    PlanChoicePage,
+    RunPage,
+    RunProfiles,
+    RunView,
+)
 from qe_platform.execution.service import RunService
 from qe_platform.http_errors import SafeValidationRoute
 from qe_platform.identity.tokens import VerifiedIdentity
@@ -74,6 +89,34 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
             raise DomainError(403, "PERMISSION_DENIED", "Project access denied")
         return TargetService(engine).list(project, principal, limit, after)
 
+    @router.get("/projects/{project}/runs", response_model=RunPage)
+    def browse_runs(
+        project: ProjectSlug,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 25,
+        after: UUID | None = None,
+    ) -> dict[str, Any]:
+        return RunBrowser(engine, sources).runs(project, identity, limit, after)
+
+    @router.get("/projects/{project}/plans", response_model=PlanChoicePage)
+    def browse_plans(
+        project: ProjectSlug,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 25,
+        after: UUID | None = None,
+    ) -> dict[str, Any]:
+        return RunBrowser(engine, sources).plans(project, identity, limit, after)
+
+    @router.get("/plans/{plan_id}/profiles", response_model=RunProfiles)
+    def creation_profiles(
+        plan_id: UUID,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+    ) -> dict[str, Any]:
+        return RunBrowser(engine, sources).profiles(plan_id, identity)
+
     @router.post(
         "/runs",
         status_code=201,
@@ -103,5 +146,72 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
         engine: Annotated[Engine, Depends(engine_dependency)],
     ) -> dict[str, Any]:
         return RunService(engine, sources).read(run_id, identity)
+
+    @router.post(
+        "/runs/{run_id}/attempts",
+        status_code=201,
+        response_model=AttemptView,
+        responses={
+            200: {"description": "Original attempt receipt replayed"},
+            409: {"description": "Stale run, closed run or conflicting submission"},
+        },
+    )
+    def submit_attempt(
+        run_id: UUID,
+        request: SubmitAttempt,
+        response: Response,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    ) -> dict[str, Any]:
+        created, receipt = AttemptService(engine).submit(run_id, key, request, identity)
+        response.status_code = 201 if created else 200
+        return receipt
+
+    @router.get("/runs/{run_id}/attempts", response_model=AttemptPage)
+    def attempt_history(
+        run_id: UUID,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        after_revision: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    ) -> dict[str, Any]:
+        return AttemptService(engine).history(run_id, identity, after_revision, limit)
+
+    @router.post(
+        "/runs/{run_id}/complete",
+        status_code=201,
+        response_model=ClosureView,
+        responses={200: {"description": "Original completion receipt replayed"}},
+    )
+    def complete(
+        run_id: UUID,
+        request: CloseRun,
+        response: Response,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    ) -> dict[str, Any]:
+        created, receipt = AttemptService(engine).close(run_id, key, "completed", request, identity)
+        response.status_code = 201 if created else 200
+        return receipt
+
+    @router.post(
+        "/runs/{run_id}/cancel",
+        status_code=201,
+        response_model=ClosureView,
+        responses={200: {"description": "Original cancellation receipt replayed"}},
+    )
+    def cancel(
+        run_id: UUID,
+        request: CloseRun,
+        response: Response,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        key: Annotated[UUID, Header(alias="Idempotency-Key")],
+    ) -> dict[str, Any]:
+        created, receipt = AttemptService(engine).close(run_id, key, "cancelled", request, identity)
+        response.status_code = 201 if created else 200
+        return receipt
 
     return router

@@ -1,0 +1,305 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+const base = process.env.QE_BROWSER_URL;
+const run = process.env.QE_BROWSER_RUN;
+const credentials = base
+  ? JSON.parse(readFileSync("../.local/identity/credentials.json", "utf8"))
+      .users
+  : {};
+test.skip(
+  !base || !run,
+  "Requires isolated real API and local provider from pytest browser fixture",
+);
+async function login(page, username, switching = false) {
+  await page
+    .getByRole("button", {
+      name: switching ? "Switch account / sign in again" : "Sign in",
+      exact: true,
+    })
+    .click();
+  await page.locator("#username").fill(username);
+  await page.locator("#password").fill(credentials[username]);
+  await page.locator("#kc-login").click();
+  await expect(page.getByText("smoke v1", { exact: true })).toBeVisible();
+}
+async function outcome(page, value, observation) {
+  await page.locator("#target-select").selectOption({ index: 1 });
+  await page.locator("#confirm-target").check();
+  await page.locator("#outcome").selectOption(value);
+  await page.locator("#observation").fill(observation);
+  await page.getByRole("button", { name: "Save attempt", exact: true }).click();
+}
+test("real sign-in, confirmed target, retry, retest, stale refresh and closure", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${base}/runs/${run}/execute`);
+  await login(page, "demo-executor");
+  await expect(page.locator("#run-meta")).toContainText("Revision 0");
+  await page.locator("#outcome").selectOption("failed");
+  await page.getByRole("button", { name: "Save attempt", exact: true }).click();
+  await expect(page.locator("#notice")).toContainText("Select and confirm");
+  // Simulate a lost response after the server commits: retry must not duplicate.
+  let first = true;
+  await page.route("**/api/v1/runs/*/attempts", async (route) => {
+    if (first && route.request().method() === "POST") {
+      first = false;
+      await route.fetch();
+      await route.abort("failed");
+    } else await route.continue();
+  });
+  await page
+    .getByRole("button", { name: "Add evidence reference", exact: true })
+    .click();
+  const log = page.locator(".evidence-entry").nth(0);
+  await log.locator('[data-field="locator"]').fill("DEMO-LOG-004");
+  await log.locator("summary").click();
+  await log.locator('[data-field="step_index"]').fill("1");
+  await log
+    .locator('[data-field="domain"]')
+    .fill("device_monotonic_since_boot");
+  await log.locator('[data-field="units"]').fill("milliseconds");
+  await log.locator('[data-field="native_start"]').fill("000123.4500");
+  await page
+    .getByRole("button", { name: "Add evidence reference", exact: true })
+    .click();
+  const video = page.locator(".evidence-entry").nth(1);
+  await video.locator('[data-field="kind"]').selectOption("video");
+  await video.locator('[data-field="locator_type"]').selectOption("https_uri");
+  await video
+    .locator('[data-field="locator"]')
+    .fill("https://example.invalid/lab/video-004");
+  await video.locator("summary").click();
+  await video.locator('[data-field="domain"]').fill("video_presentation_time");
+  await video.locator('[data-field="units"]').fill("seconds");
+  await video.locator('[data-field="native_start"]').fill("0.000000");
+  await outcome(
+    page,
+    "failed",
+    "Synthetic browser failure <script>alert(1)</script>",
+  );
+  await expect(
+    page.getByRole("button", { name: "Retry same submission" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Retry same submission" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Retry same submission" }).click();
+  await expect(page.locator("#notice")).toContainText("Saved Failed attempt");
+  await expect(page.locator("#run-meta")).toContainText("Revision 1");
+  await expect(page.locator("#history")).toContainText("DEMO-LOG-004");
+  await expect(page.locator("#history")).toContainText("000123.4500");
+  await expect(page.locator("#history")).toContainText(
+    "video_presentation_time",
+  );
+  await expect(page.locator("#history")).toContainText("Alignment unknown");
+  let expired = true;
+  await page.route("**/api/v1/runs/*/attempts", async (route) => {
+    if (expired && route.request().method() === "POST") {
+      expired = false;
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Invalid access token" }),
+      });
+    } else await route.continue();
+  });
+  await outcome(page, "passed", "Synthetic retest succeeded");
+  await expect(page.locator("#notice")).toContainText(
+    "Sign-in is no longer valid",
+  );
+  await login(page, "demo-executor", true);
+  await page.getByRole("button", { name: "Retry same submission" }).click();
+  await expect(page.locator("#run-meta")).toContainText("Revision 2");
+  // Force stale state by a concurrent real API write from this authenticated tab.
+  await page.evaluate(async (run) => {
+    const key = Object.keys(sessionStorage).find((k) =>
+      k.startsWith("oidc.user:"),
+    );
+    const token = JSON.parse(sessionStorage.getItem(key)).access_token;
+    const state = await fetch("/api/v1/runs/" + run, {
+      headers: { Authorization: "Bearer " + token },
+    }).then((r) => r.json());
+    const result = await fetch("/api/v1/runs/" + run + "/attempts", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json",
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      body: JSON.stringify({
+        run_case_id: state.cases[0].run_case_id,
+        run_target_id: state.targets[0].run_target_id,
+        expected_revision: 2,
+        outcome: "passed",
+        observation: "Concurrent synthetic retest",
+      }),
+    });
+    if (result.status !== 201) throw Error("Concurrent write failed");
+  }, run);
+  await outcome(page, "passed", "Stale draft retained");
+  await expect(page.locator("#notice")).toContainText(
+    "Another submission changed",
+  );
+  await page.getByRole("button", { name: "Refresh run", exact: true }).click();
+  await expect(page.locator("#run-meta")).toContainText("Revision 3");
+  await expect(page.locator("#observation")).toHaveValue(
+    "Stale draft retained",
+  );
+  await page.getByRole("button", { name: /Lumen notes preserves/ }).click();
+  await outcome(
+    page,
+    "skipped",
+    "Synthetic manual walkthrough; automation not launched",
+  );
+  await expect(page.locator("#run-meta")).toContainText("Revision 4");
+  await expect(page.locator("#history .attempt")).toHaveCount(4);
+  await expect(page.locator("#history")).toContainText(
+    "<script>alert(1)</script>",
+  );
+  await expect(page.locator("#history script")).toHaveCount(0);
+  await page.screenshot({
+    path: "/tmp/qe-execution-desktop.png",
+    fullPage: true,
+  });
+  await login(page, "demo-author", true);
+  await expect(page.locator("#result-form")).toBeHidden();
+  await page.locator("#close-reason").fill("Synthetic browser review complete");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Complete run", exact: true }).click();
+  await expect(page.locator("#run-meta")).toContainText(
+    "Completed · Revision 5",
+  );
+  await expect(page.locator("#closure")).toContainText(
+    "Synthetic browser review complete",
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("#run-title")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: "/tmp/qe-execution-browser.png",
+    fullPage: true,
+  });
+  expect(errors).toEqual([]);
+});
+
+test("viewer is read only and author can cancel without fabricating outcomes", async ({
+  page,
+}) => {
+  await page.goto(`${base}/runs/${process.env.QE_BROWSER_CANCEL_RUN}/execute`);
+  await login(page, "demo-viewer");
+  await expect(page.locator("#result-form")).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Complete run", exact: true }),
+  ).toBeHidden();
+  await login(page, "demo-author", true);
+  await page.getByRole("button", { name: "Cancel run", exact: true }).click();
+  await expect(page.locator("#notice")).toContainText("Enter a reason");
+  await page.locator("#close-reason").fill("Synthetic wrong build selection");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Cancel run", exact: true }).click();
+  await expect(page.locator("#run-meta")).toContainText(
+    "Cancelled · Revision 1",
+  );
+  await expect(page.locator("#progress")).toContainText(
+    "0 of 2 cases recorded",
+  );
+  await expect(page.locator("#history")).toContainText(
+    "No attempts recorded yet",
+  );
+});
+
+test("project list and guided creation survive an uncertain delivery", async ({
+  page,
+}) => {
+  await page.goto(`${base}/ui/`);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.locator("#username").fill("demo-author");
+  await page.locator("#password").fill(credentials["demo-author"]);
+  await page.locator("#kc-login").click();
+  await expect(page.locator("#project-hub")).toBeVisible();
+  await expect(page.locator("#project-runs a").first()).toBeVisible();
+  await page.locator("#plan-choice").selectOption({ index: 1 });
+  await expect(page.getByLabel("build id *", { exact: true })).toBeVisible();
+  await page
+    .getByLabel("build id *", { exact: true })
+    .fill("fictional-browser-build-C");
+  await page
+    .getByRole("button", { name: "Add registered target", exact: true })
+    .click();
+  await page
+    .getByLabel("firmware *", { exact: true })
+    .fill("fictional-browser-firmware-C");
+  await page
+    .getByLabel("I reviewed the actual build and target values.", {
+      exact: false,
+    })
+    .check();
+  await page
+    .getByLabel("retry count", { exact: true })
+    .fill("9007199254740993");
+  await page
+    .getByRole("button", { name: "Create frozen run", exact: true })
+    .click();
+  await expect(page.locator("#notice")).toContainText("valid finite number");
+  await page.getByLabel("retry count", { exact: true }).fill("3");
+  await page.getByLabel("calibrated", { exact: true }).selectOption("0");
+  let first = true;
+  const submissions = [];
+  await page.route("**/api/v1/runs", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    submissions.push(route.request().postDataJSON().submission_id);
+    if (first) {
+      first = false;
+      await route.fetch();
+      await route.abort("failed");
+    } else await route.continue();
+  });
+  await page
+    .getByRole("button", { name: "Create frozen run", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Retry same run creation", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Retry same run creation", exact: true })
+    .click();
+  await expect(page.locator("#workspace")).toBeVisible();
+  await expect(page.locator("#environment")).toContainText(
+    "fictional-browser-build-C",
+  );
+  await expect(page.locator("#targets")).toContainText(
+    "fictional-browser-firmware-C",
+  );
+  const state = await page.evaluate(async () => {
+    const key = Object.keys(sessionStorage).find((k) =>
+      k.startsWith("oidc.user:"),
+    );
+    const user = JSON.parse(sessionStorage.getItem(key));
+    const id = location.pathname.split("/")[2];
+    return fetch("/api/v1/runs/" + id, {
+      headers: { Authorization: "Bearer " + user.access_token },
+    }).then((r) => r.json());
+  });
+  expect(state.environment.snapshot.values.retry_count).toBe(3);
+  expect(state.environment.snapshot.values.calibrated).toBe(true);
+  expect(submissions).toHaveLength(2);
+  expect(submissions[0]).toBe(submissions[1]);
+  await page.goto(`${base}/ui/`);
+  await expect(page.locator("#project-hub")).toBeVisible();
+  await expect(page.locator("#project-runs a")).toHaveCount(3);
+  await page.screenshot({
+    path: "/tmp/qe-project-workspace.png",
+    fullPage: true,
+  });
+});

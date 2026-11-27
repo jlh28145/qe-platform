@@ -1,8 +1,10 @@
 from sqlalchemy import create_engine, pool
 
+import qe_platform.evidence.models  # noqa: F401
 from alembic import context
 from qe_platform.contexts import persistence  # noqa: F401
 from qe_platform.db import Base, Settings
+from qe_platform.execution import attempt_models  # noqa: F401
 from qe_platform.execution import models as execution_models  # noqa: F401
 from qe_platform.plans import models  # noqa: F401
 
