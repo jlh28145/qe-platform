@@ -664,3 +664,38 @@ test("viewer filters frozen run context and clears filters without changing hist
   await page.locator("#run-filter-form").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "/tmp/qe-run-filters.png" });
 });
+
+test("per-target coverage retains a first-unit failure after a second-unit pass", async ({
+  page,
+}) => {
+  const coverageRun = process.env.QE_BROWSER_COVERAGE_RUN;
+  await page.goto(`${base}/runs/${coverageRun}/execute`);
+  await login(page, "demo-executor");
+  await outcome(page, "failed", "Original first-unit coverage failure");
+  await expect(page.locator("#coverage-summary")).toContainText("Revision 1");
+  await page.locator("#target-select").selectOption({ index: 2 });
+  await page.locator("#confirm-target").check();
+  await page.locator("#outcome").selectOption("passed");
+  await page.locator("#observation").fill("Original second-unit coverage pass");
+  await page.getByRole("button", { name: "Save attempt", exact: true }).click();
+  await expect(page.locator("#coverage-summary")).toContainText(
+    "Revision 2 · 4 case/scope pairs · 2 executed · 2 not run · 1 failed",
+  );
+  const rows = page
+    .locator("#coverage-scopes li")
+    .filter({ hasText: "TC-DEVICE-01" });
+  await expect(rows).toHaveCount(2);
+  await expect(rows.filter({ hasText: "Failed" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: "Passed" })).toHaveCount(1);
+  await login(page, "demo-viewer", true);
+  await expect(page.locator("#coverage-summary")).toContainText("1 failed");
+  await expect(page.locator("#result-form")).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.locator("#coverage-scopes").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/qe-target-coverage.png" });
+});

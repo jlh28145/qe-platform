@@ -461,6 +461,64 @@ async function refresh(reset = false) {
   await loadImports(true);
   await loadSummary();
   await loadGates(true);
+  await loadCoverage();
+}
+async function loadCoverage() {
+  if (!run) return;
+  const id = run.run_id;
+  const revision = run.revision;
+  text("coverage-summary", `Loading coverage for revision ${revision}…`);
+  text("coverage-digest", "");
+  $("coverage-scopes").replaceChildren();
+  const data = await api(`/api/v1/runs/${id}/coverage?revision=${revision}`);
+  if (run?.run_id !== id || run.revision !== revision) return;
+  text(
+    "coverage-summary",
+    `Revision ${data.run.revision} · ${data.totals.selected} case/scope pairs · ${data.totals.executed} executed · ${data.totals.not_run} not run · ${data.totals.failed} failed`,
+  );
+  text("coverage-digest", data.input_digest);
+  $("coverage-scopes").replaceChildren();
+  data.scopes.forEach((scope: Json, index: number) => {
+    const detail = node("details") as HTMLDetailsElement;
+    detail.open = index === 0;
+    const cells = data.rows.map((row: Json) => row.cells[index]);
+    detail.append(
+      node(
+        "summary",
+        `${scope.asset_id ? scope.asset_id + " · " : ""}${scope.label} · ${cells.filter((cell: Json) => cell.status === "not_run").length} not run · ${cells.filter((cell: Json) => cell.status === "failed").length} failed`,
+      ),
+    );
+    if (scope.target_id) {
+      const identifiers = node("details");
+      identifiers.append(
+        node("summary", "Target identifiers"),
+        node(
+          "p",
+          `Target ${scope.target_id} · Run target ${scope.run_target_id}`,
+          "muted",
+        ),
+      );
+      detail.append(identifiers);
+    }
+    const list = node("ul");
+    data.rows.forEach((row: Json) => {
+      const cell = row.cells[index];
+      const item = node(
+        "li",
+        `${row.case_id} · ${row.title} · ${statuses[cell.status]} · ${cell.attempt_count} attempt${cell.attempt_count === 1 ? "" : "s"}`,
+      );
+      if (cell.latest_attempt_id)
+        item.append(
+          node(
+            "small",
+            ` · Revision ${cell.latest_revision} · Attempt ${cell.latest_attempt_id}`,
+          ),
+        );
+      list.append(item);
+    });
+    detail.append(list);
+    $("coverage-scopes").append(detail);
+  });
 }
 async function loadHistory(reset = false) {
   if (reset) {

@@ -28,6 +28,7 @@ from qe_platform.execution.contracts import (
     RunProfiles,
     RunView,
 )
+from qe_platform.execution.coverage import CoverageService, RunCoverage
 from qe_platform.execution.reports import ReportService, RunReport, report_json, report_markdown
 from qe_platform.execution.service import RunService
 from qe_platform.http_errors import SafeValidationRoute
@@ -98,6 +99,17 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
                 "Content-Disposition": f'attachment; filename="{filename}"',
             },
         )
+
+    @router.get("/runs/{run_id}/coverage", response_model=RunCoverage)
+    def target_coverage(
+        run_id: UUID,
+        response: Response,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        revision: Annotated[int | None, Query(ge=0, le=2147483647)] = None,
+    ) -> dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        return CoverageService(engine).read(run_id, identity, revision)
 
     @router.post(
         "/projects/{project}/targets",

@@ -64,6 +64,34 @@ def test_execution_browser(publication_engine: Engine, definition_repo: tuple[Pa
     _, gate_run = runs.create(
         run_input(run["plan_version_id"], run["targets"][0]["target_id"]), AUTHOR
     )
+    from qe_platform.contexts.contracts import RegisterTarget
+    from qe_platform.contexts.service import TargetService
+    from qe_platform.execution.contracts import CreateRun
+
+    _, extra_target = TargetService(publication_engine).register(
+        "lumen-demo",
+        RegisterTarget(
+            asset_id="COVERAGE-BROWSER-SECOND",
+            label="Original second browser coverage unit",
+            target_type="simulated_device",
+        ),
+        AUTHOR,
+    )
+    coverage_input = run_input(run["plan_version_id"], run["targets"][0]["target_id"]).model_dump(
+        mode="json"
+    )
+    coverage_input["targets"].append(
+        {
+            "target_id": extra_target["target_id"],
+            "profile_id": "lumen-beacon",
+            "configuration": {
+                "firmware": "coverage-browser-B",
+                "board_revision": "B",
+                "operating_mode": "simulation",
+            },
+        }
+    )
+    _, coverage_run = runs.create(CreateRun.model_validate(coverage_input), AUTHOR)
     port = int(os.environ.get("QE_TEST_BROWSER_PORT", "8002"))
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -80,6 +108,7 @@ def test_execution_browser(publication_engine: Engine, definition_repo: tuple[Pa
     environment["QE_BROWSER_ACCEPTANCE_B"] = acceptance_b["run_id"]
     environment["QE_BROWSER_IMPORT_RUN"] = ingestion_run["run_id"]
     environment["QE_BROWSER_GATE_RUN"] = gate_run["run_id"]
+    environment["QE_BROWSER_COVERAGE_RUN"] = coverage_run["run_id"]
     environment["QE_BROWSER_REPOSITORY"] = str(repository)
     process = subprocess.Popen(
         [

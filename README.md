@@ -11,6 +11,9 @@ pinned historical outcomes and build/target configuration differences.
 Comparison reports download as JSON/Markdown in the workspace or through `qe compare-runs`.
 [Run-list filters](docs/development/run-filters.md) find exact frozen builds, targets and firmware.
 
+[Per-target coverage](docs/development/target-coverage.md) keeps each frozen unit’s outcomes and
+unexecuted cases visible independently.
+
 ## Portfolio demo
 
 For a separate Docker stack with generated credentials and a verified two-run/gate walkthrough,

@@ -249,6 +249,11 @@ def verify(directory: Path) -> None:
         )
         assert [item["run_id"] for item in filtered["items"]] == [b["run_id"]]
         assert compared["same_plan_version"]
+        coverage = call("GET", path + "/coverage", params={"revision": 4})
+        assert coverage["target_count"] == 1
+        assert coverage["totals"]["passed"] == 2
+        assert coverage["totals"]["not_run"] == 0
+
         comparison_export = client.get(
             "/api/v1/run-comparison/report",
             params={
