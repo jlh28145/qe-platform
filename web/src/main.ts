@@ -40,6 +40,7 @@ let selected = 0;
 let busy = false;
 let historyCursor: number | null = null;
 let importCursor: number | null = null;
+let displayedReport: { runId: string; revision: number } | null = null;
 let pending: Pending | null = null;
 let identityLabel = "";
 const pathMatch = location.pathname.match(
@@ -454,6 +455,7 @@ async function refresh(reset = false) {
   renderCase(reset);
   await loadHistory(true);
   await loadImports(true);
+  await loadSummary();
 }
 async function loadHistory(reset = false) {
   if (reset) {
@@ -660,6 +662,81 @@ $("more-imports").onclick = async () => {
     notify(errorMessage(error), true);
   }
 };
+async function loadSummary() {
+  const report = await api(
+    `/api/v1/runs/${runId}/summary?revision=${run!.revision}`,
+  );
+  $("summary-totals").replaceChildren();
+  for (const [key, label] of [
+    ["selected", "Selected"],
+    ["recorded", "Recorded"],
+    ["executed", "Executed"],
+    ["passed", "Passed"],
+    ["failed", "Failed"],
+    ["blocked", "Blocked"],
+    ["skipped", "Skipped"],
+    ["not_run", "Not run"],
+  ]) {
+    const stat = node("div", "", "summary-stat");
+    stat.append(
+      node("strong", String(report.totals[key])),
+      node("span", label),
+    );
+    $("summary-totals").append(stat);
+  }
+  text(
+    "summary-imports",
+    `${report.totals.attempts} historical attempts · ${report.imports.receipts} imports · ${report.imports.unresolved_entries} unresolved import entries`,
+  );
+  text(
+    "summary-digest",
+    `Revision ${report.run.revision} · ${report.input_digest}`,
+  );
+  displayedReport = { runId: report.run.run_id, revision: report.run.revision };
+  $<HTMLButtonElement>("download-json").disabled = false;
+  $<HTMLButtonElement>("download-markdown").disabled = false;
+}
+async function downloadReport(format: "json" | "markdown") {
+  if (!displayedReport) return;
+  const { revision, runId: id } = displayedReport;
+  const buttons = [
+    $<HTMLButtonElement>("download-json"),
+    $<HTMLButtonElement>("download-markdown"),
+  ];
+  buttons.forEach((button) => (button.disabled = true));
+  try {
+    const user = await manager.getUser();
+    if (!user || user.expired)
+      throw new ApiError(401, { message: "Sign in again before exporting." });
+    const response = await fetch(
+      `/api/v1/runs/${id}/report?revision=${revision}&format=${format}`,
+      {
+        headers: { Authorization: `Bearer ${user.access_token}` },
+        credentials: "omit",
+        cache: "no-store",
+      },
+    );
+    if (!response.ok)
+      throw new ApiError(response.status, await response.json());
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `qe-run-${id}-r${revision}.${format === "json" ? "json" : "md"}`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    notify(
+      `Downloaded the report for revision ${revision}. Later results do not change this file.`,
+    );
+  } catch (error) {
+    notify(errorMessage(error), true);
+  } finally {
+    buttons.forEach((button) => (button.disabled = displayedReport === null));
+  }
+}
+$("download-json").onclick = () => void downloadReport("json");
+$("download-markdown").onclick = () => void downloadReport("markdown");
 async function deliver() {
   if (!pending || busy) return;
   busy = true;

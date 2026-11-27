@@ -8,13 +8,13 @@ from sqlalchemy.orm import Session
 from qe_platform.execution.attempt_models import ExecutionAttempt, RunEvent
 
 
-def event_state(session: Session, run_id: UUID) -> tuple[int, str, RunEvent | None]:
-    latest = session.scalar(
-        select(RunEvent)
-        .where(RunEvent.run_id == run_id)
-        .order_by(RunEvent.revision.desc())
-        .limit(1)
-    )
+def event_state(
+    session: Session, run_id: UUID, up_to_revision: int | None = None
+) -> tuple[int, str, RunEvent | None]:
+    query = select(RunEvent).where(RunEvent.run_id == run_id)
+    if up_to_revision is not None:
+        query = query.where(RunEvent.revision <= up_to_revision)
+    latest = session.scalar(query.order_by(RunEvent.revision.desc()).limit(1))
     if latest is None:
         return 0, "created", None
     status = "in_progress" if latest.kind in {"attempt", "imported"} else latest.kind

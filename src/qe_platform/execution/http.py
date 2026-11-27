@@ -1,5 +1,5 @@
 from collections.abc import Callable, Iterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
@@ -26,6 +26,7 @@ from qe_platform.execution.contracts import (
     RunProfiles,
     RunView,
 )
+from qe_platform.execution.reports import ReportService, RunReport, report_json, report_markdown
 from qe_platform.execution.service import RunService
 from qe_platform.http_errors import SafeValidationRoute
 from qe_platform.identity.tokens import VerifiedIdentity
@@ -146,6 +147,39 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
         engine: Annotated[Engine, Depends(engine_dependency)],
     ) -> dict[str, Any]:
         return RunService(engine, sources).read(run_id, identity)
+
+    @router.get("/runs/{run_id}/summary", response_model=RunReport)
+    def summary(
+        run_id: UUID,
+        response: Response,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        revision: Annotated[int | None, Query(ge=0, le=2147483647)] = None,
+    ) -> dict[str, Any]:
+        response.headers["Cache-Control"] = "no-store"
+        return ReportService(engine).summary(run_id, identity, revision)
+
+    @router.get("/runs/{run_id}/report", response_class=Response)
+    def export_report(
+        run_id: UUID,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        revision: Annotated[int | None, Query(ge=0, le=2147483647)] = None,
+        format: Literal["json", "markdown"] = "json",
+    ) -> Response:
+        report = ReportService(engine).summary(run_id, identity, revision)
+        extension = "json" if format == "json" else "md"
+        filename = f"qe-run-{run_id}-r{report['run']['revision']}.{extension}"
+        return Response(
+            report_json(report) if format == "json" else report_markdown(report),
+            media_type="application/json" if format == "json" else "text/markdown",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+                "Content-Disposition": f'attachment; filename="{filename}"',
+            },
+        )
 
     @router.post(
         "/runs/{run_id}/attempts",

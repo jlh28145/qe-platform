@@ -9,6 +9,7 @@ from qe_platform.contexts.persistence import EnvironmentSnapshot, TargetSnapshot
 from qe_platform.contexts.service import capture_contexts, context_view, require
 from qe_platform.db import Project
 from qe_platform.errors import DomainError
+from qe_platform.execution.attempt_models import RunEvent
 from qe_platform.execution.contracts import CreateRun
 from qe_platform.execution.models import Run, RunCase, RunTarget
 from qe_platform.execution.projection import closure_view, event_state, latest_attempts
@@ -19,7 +20,9 @@ from qe_platform.plans.git_source import GitDefinitions
 from qe_platform.plans.models import PlanItem, PlanVersion
 
 
-def run_view(session: Session, run: Run, project: str) -> dict[str, Any]:
+def run_view(
+    session: Session, run: Run, project: str, at_revision: int | None = None
+) -> dict[str, Any]:
     plan = session.get(PlanVersion, run.plan_version_id)
     environment = session.get(EnvironmentSnapshot, run.environment_snapshot_id)
     assert plan is not None and environment is not None
@@ -39,7 +42,25 @@ def run_view(session: Session, run: Run, project: str) -> dict[str, Any]:
         .where(RunTarget.run_id == run.id)
         .order_by(RunTarget.target_id)
     ).all()
-    revision, status, closure = event_state(session, run.id)
+    if at_revision is None:
+        revision, status, closure = event_state(session, run.id)
+    else:
+        revision, status, closure = event_state(session, run.id, at_revision)
+        source = (
+            session.scalar(
+                select(RunEvent.source_id).where(
+                    RunEvent.run_id == run.id, RunEvent.revision == at_revision
+                )
+            )
+            if at_revision
+            else None
+        )
+        if at_revision < 0 or revision != at_revision or source == "junit":
+            raise DomainError(
+                422,
+                "INVALID_REPORT_REVISION",
+                "Select an existing committed run boundary (not an import entry)",
+            )
     latest = latest_attempts(session, run.id, revision)
     return {
         "run_id": str(run.id),
@@ -167,7 +188,9 @@ class RunService:
             result = run_view(session, run, project.slug)
         return True, result
 
-    def read(self, run_id: UUID, identity: VerifiedIdentity) -> dict[str, Any]:
+    def read(
+        self, run_id: UUID, identity: VerifiedIdentity, at_revision: int | None = None
+    ) -> dict[str, Any]:
         with Session(self.engine) as session:
             row = session.execute(
                 select(Run, Project.slug)
@@ -179,4 +202,4 @@ class RunService:
             run, project = row
             if identity.for_project(project) is None:
                 raise DomainError(403, "PERMISSION_DENIED", "Project access denied")
-            return run_view(session, run, project)
+            return run_view(session, run, project, at_revision)

@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Annotated
 
 import typer
 
@@ -64,3 +65,40 @@ def junit_preview(
         )
         raise typer.Exit(1) from exc
     typer.echo(result.model_dump_json(indent=2))
+
+
+@app.command("run-report")
+def run_report(
+    run_id: str,
+    api_url: str = typer.Option("http://127.0.0.1:8001", help="API origin; HTTPS or loopback HTTP"),
+    revision: int | None = typer.Option(None, help="Committed revision; omitted means latest"),
+    format: str = typer.Option("json", help="json or markdown"),
+    output: Annotated[
+        Path | None, typer.Option(help="Create a private file; existing files are retained")
+    ] = None,
+) -> None:
+    """Fetch a revision-pinned report using QE_ACCESS_TOKEN; never read the DB directly."""
+    import os
+    from uuid import UUID
+
+    from qe_platform.execution.report_client import fetch_report
+    from qe_platform.execution.reports import report_json, report_markdown
+
+    try:
+        if format not in {"json", "markdown"}:
+            raise ValueError("Format must be json or markdown")
+        report = fetch_report(
+            api_url, UUID(run_id), os.environ.get("QE_ACCESS_TOKEN", ""), revision
+        )
+        text = report_json(report) if format == "json" else report_markdown(report)
+        if output is None:
+            typer.echo(text, nl=False)
+        else:
+            with os.fdopen(
+                os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8"
+            ) as target:
+                target.write(text)
+            typer.echo(f"Saved {output}")
+    except (ValueError, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc

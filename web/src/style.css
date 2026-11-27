@@ -430,3 +430,31 @@ select,
 textarea {
   max-width: 100%;
 }
+
+.summary-panel {
+  margin-bottom: 24px;
+}
+.summary-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.summary-stat {
+  padding: 12px;
+  background: #f1f6f4;
+  border-radius: 6px;
+}
+.summary-stat strong,
+.summary-stat span {
+  display: block;
+}
+.summary-stat strong {
+  font-size: 26px;
+}
+.summary-stat span {
+  font-size: 13px;
+}
+.summary-panel p {
+  overflow-wrap: anywhere;
+}

@@ -105,6 +105,28 @@
           </div>
           <button id="refresh" class="secondary">Refresh run</button>
         </div>
+        <section class="card summary-panel">
+          <div class="inline spread">
+            <h2>Run summary</h2>
+            <div class="inline">
+              <button id="download-json" type="button" class="secondary">
+                Download JSON</button
+              ><button id="download-markdown" type="button" class="secondary">
+                Download Markdown
+              </button>
+            </div>
+          </div>
+          <div id="summary-totals" class="summary-totals"></div>
+          <p class="muted">
+            Recorded includes blocked/skipped. Executed counts passed/failed
+            only. Counts are per case across targets, not a release decision.
+          </p>
+          <p id="summary-imports" class="muted"></p>
+          <details>
+            <summary>Report revision and content digest</summary>
+            <p id="summary-digest" class="muted"></p>
+          </details>
+        </section>
         <div class="context-grid">
           <section class="card">
             <p class="eyebrow">FROZEN ENVIRONMENT</p>

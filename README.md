@@ -205,3 +205,12 @@ original import receipt. The workspace can inspect these receipts and issues.
 See [integration instructions](docs/development/junit-ingestion.md),
 [ADR-0017](docs/architecture/decisions/0017-atomic-junit-ingestion.md) and
 [implementation record](docs/planning/m2-junit-ingestion-implementation.md).
+
+## Revision-pinned run reports
+
+The workspace shows server-derived outcome totals and exports JSON/Markdown reports. Authorized
+clients can read historical committed revisions without later attempts changing their content.
+`qe run-report` uses the API with `QE_ACCESS_TOKEN` supplied securely through the environment.
+See [report usage](docs/development/run-reports.md) and
+[ADR-0018](docs/architecture/decisions/0018-revision-pinned-run-reporting.md).
+These summaries are execution facts; release-gate decisions are the next M3 increment.

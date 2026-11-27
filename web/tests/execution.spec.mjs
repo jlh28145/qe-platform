@@ -485,3 +485,39 @@ test("reviewer can inspect unresolved entries from a real scoped CI import", asy
   await expect(page.locator("#history")).toContainText("junit");
   await expect(page.locator("#result-form")).toBeHidden();
 });
+
+test("reviewer downloads the displayed revision as JSON and Markdown", async ({
+  page,
+}) => {
+  await page.goto(`${base}/runs/${run}/execute`);
+  await login(page, "demo-viewer");
+  await expect(page.locator("#summary-digest")).toContainText("Revision 5");
+  const jsonDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download JSON", exact: true })
+    .click();
+  const downloaded = await jsonDownload;
+  expect(downloaded.suggestedFilename()).toBe(`qe-run-${run}-r5.json`);
+  const report = JSON.parse(readFileSync(await downloaded.path(), "utf8"));
+  expect(report.run.revision).toBe(5);
+  expect(report.totals.selected).toBe(2);
+  expect(report.totals.executed).toBe(1);
+  expect(report.totals.skipped).toBe(1);
+  expect(report.totals.recorded).toBe(2);
+  const markdownDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download Markdown", exact: true })
+    .click();
+  const markdown = await markdownDownload;
+  expect(markdown.suggestedFilename()).toBe(`qe-run-${run}-r5.md`);
+  const content = readFileSync(await markdown.path(), "utf8");
+  expect(content).toContain("# QE Platform run report");
+  expect(content).toContain(report.input_digest);
+  expect(content).toContain("This report is not a release-gate decision.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
