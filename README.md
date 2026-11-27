@@ -214,3 +214,9 @@ clients can read historical committed revisions without later attempts changing 
 See [report usage](docs/development/run-reports.md) and
 [ADR-0018](docs/architecture/decisions/0018-revision-pinned-run-reporting.md).
 These summaries are execution facts. Separate [gate evaluations](docs/development/gate-evaluations.md) preserve policy decisions against a pinned report revision.
+
+
+The publication CLI completes the plan-publication part of REL-04:
+`uv run qe publish-plan lumen-demo smoke FULL_COMMIT --submission-id UUID`.
+It uses `QE_ACCESS_TOKEN` and the configured API source. Keep the UUID for identical retries.
+See [publication setup and CLI](docs/development/publication.md#publish-from-the-cli).

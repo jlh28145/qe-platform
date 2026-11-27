@@ -102,3 +102,38 @@ def run_report(
     except (ValueError, OSError) as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
+
+
+@app.command("publish-plan")
+def publish_plan_command(
+    project_id: str,
+    plan_id: str,
+    git_commit: str,
+    submission_id: Annotated[str, typer.Option(help="UUID; reuse with identical input on retry")],
+    api_url: str = typer.Option("http://127.0.0.1:8001", help="API origin; HTTPS or loopback HTTP"),
+) -> None:
+    """Publish a pinned Git plan via the API using QE_ACCESS_TOKEN; output a JSON receipt."""
+    import json
+    import os
+
+    from qe_platform.plans.client import publish_plan
+    from qe_platform.plans.contracts import PublishRequest
+
+    try:
+        request = PublishRequest.model_validate(
+            {
+                "project_id": project_id,
+                "plan_id": plan_id,
+                "git_commit": git_commit,
+                "submission_id": submission_id,
+            }
+        )
+    except ValueError as exc:
+        typer.echo("Invalid project, plan, full Git commit or submission UUID", err=True)
+        raise typer.Exit(1) from exc
+    try:
+        result = publish_plan(api_url, request, os.environ.get("QE_ACCESS_TOKEN", ""))
+    except (ValueError, OSError) as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(json.dumps(result, sort_keys=True, indent=2, ensure_ascii=False))

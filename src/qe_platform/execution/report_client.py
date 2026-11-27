@@ -17,7 +17,7 @@ class NoRedirects(HTTPRedirectHandler):
         return None
 
 
-def fetch_report(api_url: str, run_id: UUID, token: str, revision: int | None) -> dict[str, object]:
+def validate_api_credentials(api_url: str, token: str) -> None:
     url = urlsplit(api_url)
     local = url.hostname == "localhost"
     try:
@@ -40,6 +40,10 @@ def fetch_report(api_url: str, run_id: UUID, token: str, revision: int | None) -
     _ = url.port
     if not token.strip() or "\n" in token or "\r" in token:
         raise ValueError("Set QE_ACCESS_TOKEN to a valid access token")
+
+
+def fetch_report(api_url: str, run_id: UUID, token: str, revision: int | None) -> dict[str, object]:
+    validate_api_credentials(api_url, token)
     if revision is not None and not 0 <= revision <= 2147483647:
         raise ValueError("Revision is outside the supported range")
     endpoint = api_url.rstrip("/") + f"/api/v1/runs/{run_id}/summary"
