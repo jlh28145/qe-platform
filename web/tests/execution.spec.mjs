@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 const base = process.env.QE_BROWSER_URL;
 const run = process.env.QE_BROWSER_RUN;
 const credentials = base
@@ -225,6 +227,7 @@ test("project list and guided creation survive an uncertain delivery", async ({
   await page.locator("#kc-login").click();
   await expect(page.locator("#project-hub")).toBeVisible();
   await expect(page.locator("#project-runs a").first()).toBeVisible();
+  const initialRunCount = await page.locator("#project-runs a").count();
   await page.locator("#plan-choice").selectOption({ index: 1 });
   await expect(page.getByLabel("build id *", { exact: true })).toBeVisible();
   await page
@@ -297,9 +300,188 @@ test("project list and guided creation survive an uncertain delivery", async ({
   expect(submissions[0]).toBe(submissions[1]);
   await page.goto(`${base}/ui/`);
   await expect(page.locator("#project-hub")).toBeVisible();
-  await expect(page.locator("#project-runs a")).toHaveCount(3);
+  await expect(page.locator("#project-runs a")).toHaveCount(
+    initialRunCount + 1,
+  );
   await page.screenshot({
     path: "/tmp/qe-project-workspace.png",
     fullPage: true,
   });
+});
+
+test("M1 acceptance: independent runs retain published instructions after Git changes", async ({
+  page,
+}) => {
+  const a = process.env.QE_BROWSER_ACCEPTANCE_A;
+  const b = process.env.QE_BROWSER_ACCEPTANCE_B;
+  await page.goto(`${base}/runs/${a}/execute`);
+  await login(page, "demo-executor");
+  async function readRun(id) {
+    return page.evaluate(async (id) => {
+      const key = Object.keys(sessionStorage).find((k) =>
+        k.startsWith("oidc.user:"),
+      );
+      const token = JSON.parse(sessionStorage.getItem(key)).access_token;
+      const response = await fetch("/api/v1/runs/" + id, {
+        headers: { Authorization: "Bearer " + token },
+      });
+      if (!response.ok) throw Error("Authorized acceptance read failed");
+      return response.json();
+    }, id);
+  }
+  const initialA = await readRun(a),
+    initialB = await readRun(b);
+  await outcome(page, "failed", "Synthetic build A indicator remained on");
+  await expect(page.locator("#run-meta")).toContainText("Revision 1");
+  await page.getByRole("button", { name: /Lumen notes preserves/ }).click();
+  await outcome(page, "passed", "Synthetic build A draft preserved");
+  await expect(page.locator("#run-meta")).toContainText("Revision 2");
+  await page.goto(`${base}/runs/${b}/execute`);
+  await expect(page.locator("#run-meta")).toContainText("Revision 0");
+  await outcome(page, "passed", "Synthetic build B indicator turned off");
+  await expect(page.locator("#run-meta")).toContainText("Revision 1");
+  await page.getByRole("button", { name: /Lumen notes preserves/ }).click();
+  await outcome(page, "blocked", "Synthetic build B note service unavailable");
+  await expect(page.locator("#run-meta")).toContainText("Revision 2");
+  const repository = process.env.QE_BROWSER_REPOSITORY;
+  const source = join(repository, "examples/TC-DEVICE-01.yaml");
+  writeFileSync(
+    source,
+    readFileSync(source, "utf8")
+      .replace(
+        "Lumen beacon enters safe idle",
+        "Changed synthetic device instruction",
+      )
+      .replace(
+        "The simulated output indicator turns off",
+        "Changed synthetic expected result",
+      ),
+  );
+  const gitArgs = [
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "commit.gpgsign=false",
+    "-c",
+    "user.name=Synthetic QE Acceptance",
+    "-c",
+    "user.email=synthetic@example.invalid",
+    "-C",
+    repository,
+  ];
+  const env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+  };
+  execFileSync("git", [...gitArgs, "add", "."], { env, stdio: "pipe" });
+  execFileSync(
+    "git",
+    [...gitArgs, "commit", "-m", "Original synthetic edit after M1 execution"],
+    { env, stdio: "pipe" },
+  );
+  const afterA = await readRun(a),
+    afterB = await readRun(b);
+  for (const [before, after] of [
+    [initialA, afterA],
+    [initialB, afterB],
+  ]) {
+    expect(after.plan_digest).toBe(before.plan_digest);
+    expect(after.environment).toEqual(before.environment);
+    expect(after.targets).toEqual(before.targets);
+    expect(after.cases.map((c) => c.definition)).toEqual(
+      before.cases.map((c) => c.definition),
+    );
+    expect(after.revision).toBe(2);
+  }
+  expect(afterA.cases.map((c) => c.status)).toEqual(["failed", "passed"]);
+  expect(afterB.cases.map((c) => c.status)).toEqual(["passed", "blocked"]);
+  expect(afterA.targets[0].target_id).toBe(afterB.targets[0].target_id);
+  expect(afterA.targets[0].context.snapshot.values.firmware).toBe(
+    "acceptance-fw-A",
+  );
+  expect(afterB.targets[0].context.snapshot.values.firmware).toBe(
+    "acceptance-fw-B",
+  );
+  expect(afterA.environment.snapshot.values.build_id).toBe(
+    "acceptance-build-A",
+  );
+  expect(afterB.environment.snapshot.values.build_id).toBe(
+    "acceptance-build-B",
+  );
+  await login(page, "demo-viewer", true);
+  for (const id of [a, b]) {
+    await page.goto(`${base}/runs/${id}/execute`);
+    await expect(
+      page.getByRole("button", { name: /Lumen beacon enters safe idle/ }),
+    ).toBeVisible();
+    await expect(page.locator("#steps")).toContainText(
+      "The simulated output indicator turns off",
+    );
+    await expect(page.locator("#history .attempt")).toHaveCount(2);
+    await expect(page.locator("#result-form")).toBeHidden();
+    await expect(page.locator("#workspace")).not.toContainText(
+      "Changed synthetic",
+    );
+  }
+});
+
+test("reviewer can inspect unresolved entries from a real scoped CI import", async ({
+  page,
+  request,
+}) => {
+  const runId = process.env.QE_BROWSER_IMPORT_RUN;
+  await page.goto(`${base}/runs/${runId}/execute`);
+  await login(page, "demo-viewer");
+  const credentialFile = JSON.parse(
+    readFileSync("../.local/identity/credentials.json", "utf8"),
+  );
+  const config = await request.get(`${base}/ui/config`).then((r) => r.json());
+  const tokenResponse = await request.post(
+    config.issuer + "/protocol/openid-connect/token",
+    {
+      form: {
+        grant_type: "client_credentials",
+        client_id: "qe-ci",
+        client_secret: credentialFile.ci_client_secret,
+        scope: "attempts:ingest",
+      },
+    },
+  );
+  expect(tokenResponse.ok()).toBe(true);
+  const token = (await tokenResponse.json()).access_token;
+  const authorization = { Authorization: `Bearer ${token}` };
+  const state = await request
+    .get(`${base}/api/v1/runs/${runId}`, { headers: authorization })
+    .then((r) => r.json());
+  const imported = await request.post(
+    `${base}/api/v1/runs/${runId}/imports/junit`,
+    {
+      params: {
+        framework: "pytest",
+        artifact_id: "SYNTHETIC-BROWSER-CI-1",
+        expected_revision: "0",
+        run_target_id: state.targets[0].run_target_id,
+      },
+      headers: {
+        ...authorization,
+        "Content-Type": "application/xml",
+        "Idempotency-Key": crypto.randomUUID(),
+      },
+      data: readFileSync("../examples/junit-preview/lumen.xml"),
+    },
+  );
+  expect(imported.status()).toBe(201);
+  await page.getByRole("button", { name: "Refresh run", exact: true }).click();
+  await expect(page.locator("#run-meta")).toContainText("Revision 2");
+  await expect(page.locator("#imports")).toContainText(
+    "1 matched · 2 unresolved",
+  );
+  await page
+    .getByRole("button", { name: "Inspect import", exact: true })
+    .click();
+  await expect(page.locator("#imports")).toContainText("future-demo-case");
+  await expect(page.locator("#imports")).toContainText("missing stable id");
+  await expect(page.locator("#history")).toContainText("junit");
+  await expect(page.locator("#result-form")).toBeHidden();
 });

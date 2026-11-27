@@ -3,7 +3,8 @@
 Independent, original Quality Engineering Management Platform for small teams. Python 3.12+,
 FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. This is a development foundation;
 immutable publication, frozen runs, manual attempt APIs and run closure are implemented.
-The manual execution web screen is available; typed evidence references are available; automated ingestion and uploads/alignment remain subsequent increments.
+The execution workspace supports guided runs, evidence references and authenticated JUnit imports.
+Evidence uploads/alignment and release gates remain subsequent increments.
 
 ## Setup
 
@@ -27,7 +28,7 @@ uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
 `GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
-and migration 0005 is applied. Database details are never returned to clients. There are
+and migration 0006 is applied. Database details are never returned to clients. There are
 no authentication bypasses. Publication, target registration and run creation require author/admin
 permissions. Environment variables configure the app;
 it deliberately does not auto-load `.env`.
@@ -87,6 +88,8 @@ src/qe_platform/
   contexts/                  # profile validation, target registry and frozen context
   plans/                     # pinned Git publication and immutable snapshots
   execution/                 # frozen runs, append-only attempts and lifecycle
+  ingestion/                 # bounded JUnit parser and immutable import receipts
+  evidence/                  # typed existing references and native source clocks
   identity/                  # OIDC verification and project authorization
 alembic/versions/            # foundation, publication, frozen runs and attempts
 tests/                       # negative/integrity tests and real PostgreSQL smoke test
@@ -96,8 +99,7 @@ compose.yaml, Dockerfile, uv.lock
 docs/                        # original architecture pack and implementation records
 ```
 
-Evidence, ingestion and gates modules will be introduced when their behavior is
-implemented. See [M0 decisions](docs/architecture/decisions/0008-m0-foundation.md) and
+Evidence-reference and ingestion adapters are implemented; release-gate behavior remains deferred. See [M0 decisions](docs/architecture/decisions/0008-m0-foundation.md) and
 [implementation report](docs/planning/m0-implementation.md).
 
 ## Authoring
@@ -182,3 +184,24 @@ select a published plan, fill pinned environment/target profile fields and creat
 without copying UUIDs or JSON into Swagger. See the
 [project walkthrough](docs/development/project-workspace.md) and
 [ADR-0015](docs/architecture/decisions/0015-project-run-workspace.md).
+
+## JUnit mapping preview (M2 groundwork)
+
+```bash
+uv run qe inspect-junit examples/junit-preview/lumen.xml examples smoke --framework pytest
+```
+
+This read-only command maps explicit testcase `qe.test_id` properties to selected working-tree
+automation metadata and preserves unresolved entries. It never ingests results or requires a
+database. See [preview usage](docs/development/junit-preview.md),
+[M1 acceptance](docs/planning/m1-acceptance.md) and
+[M2 implementation scope](docs/planning/m2-junit-preview-implementation.md).
+
+## Authenticated JUnit ingestion
+
+CI can import bounded reports into a selected frozen run, using explicit stable test IDs and
+target provenance. Mapped results append immutable attempts; unmatched entries remain in an
+original import receipt. The workspace can inspect these receipts and issues.
+See [integration instructions](docs/development/junit-ingestion.md),
+[ADR-0017](docs/architecture/decisions/0017-atomic-junit-ingestion.md) and
+[implementation record](docs/planning/m2-junit-ingestion-implementation.md).

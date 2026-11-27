@@ -9,7 +9,6 @@ from qe_platform.contexts.canonical import context_bytes, digest
 from qe_platform.contexts.service import require
 from qe_platform.db import Project
 from qe_platform.errors import DomainError
-from qe_platform.evidence.models import EvidenceReferenceRow
 from qe_platform.execution.attempt_contracts import CloseRun, SubmitAttempt
 from qe_platform.execution.attempt_models import ExecutionAttempt, RunEvent
 from qe_platform.execution.models import Run, RunCase, RunTarget
@@ -19,6 +18,7 @@ from qe_platform.execution.projection import (
     event_state,
     latest_attempts,
 )
+from qe_platform.execution.writes import persist_attempt
 from qe_platform.identity.tokens import VerifiedIdentity
 from qe_platform.plans.models import PlanItem
 
@@ -182,31 +182,7 @@ class AttemptService:
             session.add(event)
             session.flush()
             if isinstance(request, SubmitAttempt):
-                attempt = ExecutionAttempt(
-                    id=event.id,
-                    run_id=run_id,
-                    revision=event.revision,
-                    run_case_id=request.run_case_id,
-                    run_target_id=request.run_target_id,
-                    outcome=request.outcome,
-                    observation=request.observation,
-                    client_recorded_at=request.client_recorded_at,
-                )
-                session.add(attempt)
-                session.flush()
-                for position, reference in enumerate(references):
-                    reference_content = context_bytes(reference)
-                    session.add(
-                        EvidenceReferenceRow(
-                            attempt_id=attempt.id,
-                            position=position,
-                            reference_payload=json.loads(reference_content),
-                            canonical_content=reference_content,
-                            payload_digest=digest(reference_content),
-                        )
-                    )
-                session.flush()
-                result = attempt_view(attempt, event)
+                result = persist_attempt(session, event, request)
             else:
                 result = closure_view(event)
         return True, result

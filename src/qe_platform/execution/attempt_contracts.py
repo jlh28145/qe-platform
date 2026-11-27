@@ -54,9 +54,10 @@ class AttemptView(BaseModel):
     recorded_at: AwareDatetime
     client_recorded_at: AwareDatetime | None
     actor: PublisherIdentity
-    source_id: Literal["manual"]
+    source_id: Literal["manual", "junit"]
     submission_id: UUID
     payload_digest: str
+    import_receipt_id: UUID | None = None
     evidence_references: list[EvidenceReference] = Field(default_factory=list)
 
 

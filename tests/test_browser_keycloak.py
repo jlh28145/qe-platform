@@ -40,6 +40,27 @@ def test_execution_browser(publication_engine: Engine, definition_repo: tuple[Pa
     _, cancellation = runs.create(
         run_input(run["plan_version_id"], run["targets"][0]["target_id"]), AUTHOR
     )
+    _, acceptance_a = runs.create(
+        run_input(
+            run["plan_version_id"],
+            run["targets"][0]["target_id"],
+            build="acceptance-build-A",
+            firmware="acceptance-fw-A",
+        ),
+        AUTHOR,
+    )
+    _, acceptance_b = runs.create(
+        run_input(
+            run["plan_version_id"],
+            run["targets"][0]["target_id"],
+            build="acceptance-build-B",
+            firmware="acceptance-fw-B",
+        ),
+        AUTHOR,
+    )
+    _, ingestion_run = runs.create(
+        run_input(run["plan_version_id"], run["targets"][0]["target_id"]), AUTHOR
+    )
     port = int(os.environ.get("QE_TEST_BROWSER_PORT", "8002"))
     with socket.socket() as probe:
         probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -52,6 +73,10 @@ def test_execution_browser(publication_engine: Engine, definition_repo: tuple[Pa
     )
     environment["QE_BROWSER_RUN"] = run["run_id"]
     environment["QE_BROWSER_CANCEL_RUN"] = cancellation["run_id"]
+    environment["QE_BROWSER_ACCEPTANCE_A"] = acceptance_a["run_id"]
+    environment["QE_BROWSER_ACCEPTANCE_B"] = acceptance_b["run_id"]
+    environment["QE_BROWSER_IMPORT_RUN"] = ingestion_run["run_id"]
+    environment["QE_BROWSER_REPOSITORY"] = str(repository)
     process = subprocess.Popen(
         [
             str(Path(".venv/bin/python").absolute()),

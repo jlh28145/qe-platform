@@ -12,7 +12,7 @@ source .local/run-demo/env.sh
 uv run alembic upgrade head
 ```
 
-GET /ready must return 200 with migration 0004. If restarting the API, use:
+GET /ready must return 200 with the current migration head (0006). If restarting the API, use:
 
 ```bash
 uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001

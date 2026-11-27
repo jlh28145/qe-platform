@@ -1,6 +1,7 @@
 from sqlalchemy import create_engine, pool
 
 import qe_platform.evidence.models  # noqa: F401
+import qe_platform.ingestion.models  # noqa: F401
 from alembic import context
 from qe_platform.contexts import persistence  # noqa: F401
 from qe_platform.db import Base, Settings

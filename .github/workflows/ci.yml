@@ -36,6 +36,7 @@ jobs:
       - run: uv run pytest -q
       - run: uv run qe validate examples
       - run: uv run qe hash-plan examples smoke
+      - run: uv run qe inspect-junit examples/junit-preview/lumen.xml examples smoke --framework pytest
       - run: uv build
   container:
     runs-on: ubuntu-latest
@@ -78,7 +79,7 @@ jobs:
       - name: Verify real provider sign-in and machine scopes
         run: |
           source .local/identity/env.sh
-          QE_TEST_KEYCLOAK=1 QE_TEST_BROWSER=1 QE_TEST_BROWSER_PORT=8001 uv run pytest tests/test_keycloak.py tests/test_publication_keycloak.py tests/test_runs_keycloak.py tests/test_attempts_keycloak.py tests/test_browser_keycloak.py -q
+          QE_TEST_KEYCLOAK=1 QE_TEST_BROWSER=1 QE_TEST_BROWSER_PORT=8001 uv run pytest tests/test_keycloak.py tests/test_publication_keycloak.py tests/test_runs_keycloak.py tests/test_attempts_keycloak.py tests/test_import_keycloak.py tests/test_browser_keycloak.py -q
       - if: failure()
         run: docker compose -f compose.identity.yaml --profile identity logs keycloak
       - if: always()

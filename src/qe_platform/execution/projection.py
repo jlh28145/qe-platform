@@ -17,8 +17,8 @@ def event_state(session: Session, run_id: UUID) -> tuple[int, str, RunEvent | No
     )
     if latest is None:
         return 0, "created", None
-    status = "in_progress" if latest.kind == "attempt" else latest.kind
-    return latest.revision, status, latest if latest.kind != "attempt" else None
+    status = "in_progress" if latest.kind in {"attempt", "imported"} else latest.kind
+    return latest.revision, status, latest if latest.kind in {"completed", "cancelled"} else None
 
 
 def latest_attempts(
@@ -68,6 +68,7 @@ def attempt_view(attempt: ExecutionAttempt, event: RunEvent) -> dict[str, Any]:
         "submission_id": str(event.submission_id),
         "payload_digest": event.payload_digest,
         "evidence_references": request.get("evidence_references", []),
+        "import_receipt_id": request.get("import_id"),
     }
 
 

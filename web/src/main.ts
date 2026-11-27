@@ -39,6 +39,7 @@ let permissions: Json = {};
 let selected = 0;
 let busy = false;
 let historyCursor: number | null = null;
+let importCursor: number | null = null;
 let pending: Pending | null = null;
 let identityLabel = "";
 const pathMatch = location.pathname.match(
@@ -452,6 +453,7 @@ async function refresh(reset = false) {
   renderSession(true);
   renderCase(reset);
   await loadHistory(true);
+  await loadImports(true);
 }
 async function loadHistory(reset = false) {
   if (reset) {
@@ -534,6 +536,7 @@ async function loadHistory(reset = false) {
             submission_id: item.submission_id,
             payload_digest: item.payload_digest,
             client_recorded_at: item.client_recorded_at,
+            import_receipt_id: item.import_receipt_id,
           },
           null,
           2,
@@ -548,6 +551,115 @@ async function loadHistory(reset = false) {
   historyCursor = page.next_after_revision;
   $("more-history").hidden = historyCursor === null;
 }
+async function loadImports(reset = false) {
+  if (reset) {
+    importCursor = 0;
+    $("imports").replaceChildren();
+  }
+  if (importCursor === null) return;
+  const page = await api(
+    `/api/v1/runs/${runId}/imports?after_revision=${importCursor}&limit=5`,
+  );
+  for (const item of page.items) {
+    const article = node("article", "", "attempt");
+    article.append(
+      node("h3", `${item.artifact_id} · Revision ${item.revision}`),
+      node(
+        "p",
+        `${item.matched_count} matched · ${item.unresolved_count} unresolved · ${item.framework}`,
+      ),
+      node("p", item.recorded_at, "muted"),
+    );
+    const inspect = node(
+      "button",
+      "Inspect import",
+      "secondary",
+    ) as HTMLButtonElement;
+    inspect.type = "button";
+    const detail = node("div");
+    inspect.onclick = async () => {
+      inspect.disabled = true;
+      try {
+        const receipt = await api(
+          `/api/v1/runs/${runId}/imports/${item.import_id}`,
+        );
+        detail.replaceChildren(
+          node(
+            "p",
+            `Recorded by ${receipt.actor_kind} / ${receipt.client_id} · ${receipt.actor.subject} · ${receipt.actor.issuer}`,
+            "muted",
+          ),
+          node(
+            "p",
+            `Original report SHA-256: ${receipt.report_digest}`,
+            "muted",
+          ),
+        );
+        let shown = 0;
+        const more = node(
+          "button",
+          "Show more report entries",
+          "secondary",
+        ) as HTMLButtonElement;
+        more.type = "button";
+        function appendEntries() {
+          const end = Math.min(shown + 25, receipt.entries.length);
+          for (const entry of receipt.entries.slice(shown, end)) {
+            const row = node("article", "", "evidence-read");
+            row.append(
+              node(
+                "h3",
+                `Entry ${entry.source_index} · ${entry.case_id || "Unresolved"}`,
+              ),
+              node(
+                "p",
+                `${entry.stable_test_id || "No stable test ID"} · ${entry.outcome}`,
+              ),
+            );
+            if (entry.issue)
+              row.append(node("p", entry.issue.replaceAll("_", " ")));
+            if (entry.name) row.append(node("p", entry.name));
+            if (entry.message) row.append(node("p", entry.message));
+            if (entry.attempt_revision)
+              row.append(
+                node("p", `Saved at revision ${entry.attempt_revision}`),
+              );
+            if (entry.duration_seconds !== null)
+              row.append(
+                node(
+                  "p",
+                  `Reported duration: ${entry.duration_seconds} seconds`,
+                ),
+              );
+            detail.insertBefore(row, more);
+          }
+          shown = end;
+          more.hidden = shown >= receipt.entries.length;
+        }
+        more.onclick = appendEntries;
+        detail.append(more);
+        appendEntries();
+        inspect.hidden = true;
+      } catch (error) {
+        inspect.disabled = false;
+        notify(errorMessage(error), true);
+      }
+    };
+    article.append(inspect, detail);
+    $("imports").append(article);
+  }
+  if (reset && !page.items.length)
+    $("imports").append(node("p", "No automated imports recorded.", "muted"));
+  importCursor = page.next_after_revision;
+  $("more-imports").hidden = importCursor === null;
+}
+$("more-imports").onclick = async () => {
+  try {
+    await loadImports();
+  } catch (error) {
+    notify(errorMessage(error), true);
+  }
+};
 async function deliver() {
   if (!pending || busy) return;
   busy = true;

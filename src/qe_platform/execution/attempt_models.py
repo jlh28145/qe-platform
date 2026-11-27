@@ -56,8 +56,15 @@ class RunEvent(Base):
             "IN ('string', 'null'), false)",
             name="ck_event_attempt_shape",
         ),
-        CheckConstraint("kind IN ('attempt', 'completed', 'cancelled')", name="ck_event_kind"),
-        CheckConstraint("source_id = 'manual'", name="ck_event_source"),
+        CheckConstraint(
+            "kind IN ('attempt', 'completed', 'cancelled', 'imported')", name="ck_event_kind"
+        ),
+        CheckConstraint(
+            "(source_id = 'manual' AND kind IN ('attempt','completed','cancelled')) OR "
+            "(source_id = 'junit' AND kind = 'attempt') OR "
+            "(source_id = 'junit-import' AND kind = 'imported')",
+            name="ck_event_source",
+        ),
         CheckConstraint(
             "length(trim(actor_subject)) > 0 AND length(trim(actor_issuer)) > 0",
             name="ck_event_actor",
@@ -72,12 +79,20 @@ class RunEvent(Base):
         ),
         CheckConstraint(
             "COALESCE(request_payload->>'algorithm' IN "
-            "('qe-execution-input-v1', 'qe-execution-input-v2') AND "
+            "('qe-execution-input-v1', 'qe-execution-input-v2', "
+            "'qe-execution-input-v3', 'qe-junit-import-v1') AND "
             "request_payload->>'run_id' = run_id::text AND request_payload->>'kind' = kind AND "
             "request_payload->>'source_id' = source_id AND "
             "request_payload->'actor'->>'subject' = actor_subject AND "
             "request_payload->'actor'->>'issuer' = actor_issuer, false)",
             name="ck_event_payload",
+        ),
+        CheckConstraint(
+            "(source_id = 'manual' AND request_payload->>'algorithm' IN "
+            "('qe-execution-input-v1','qe-execution-input-v2')) OR "
+            "(source_id = 'junit' AND request_payload->>'algorithm' = 'qe-execution-input-v3') OR "
+            "(source_id = 'junit-import' AND request_payload->>'algorithm' = 'qe-junit-import-v1')",
+            name="ck_event_algorithm_source",
         ),
         CheckConstraint(
             "kind <> 'cancelled' OR "

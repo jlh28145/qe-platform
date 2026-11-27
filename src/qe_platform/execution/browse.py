@@ -67,7 +67,9 @@ class RunBrowser:
                         "plan_version_id": str(run.plan_version_id),
                         "published_label": label,
                         "created_at": run.created_at.isoformat(),
-                        "status": "in_progress" if kind == "attempt" else kind or "created",
+                        "status": "in_progress"
+                        if kind in {"attempt", "imported"}
+                        else kind or "created",
                         "revision": revision or 0,
                         "target_count": run.target_count,
                     }
