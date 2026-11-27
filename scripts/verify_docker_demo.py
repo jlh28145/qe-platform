@@ -249,6 +249,20 @@ def verify(directory: Path) -> None:
         )
         assert [item["run_id"] for item in filtered["items"]] == [b["run_id"]]
         assert compared["same_plan_version"]
+        comparison_export = client.get(
+            "/api/v1/run-comparison/report",
+            params={
+                "left_run_id": a["run_id"],
+                "right_run_id": b["run_id"],
+                "left_revision": 4,
+                "right_revision": 0,
+                "format": "markdown",
+            },
+            headers={"Authorization": "Bearer " + tokens["author"]},
+        )
+        assert comparison_export.status_code == 200
+        assert compared["input_digest"] in comparison_export.text
+
         assert compared["left"]["totals"]["passed"] == 2
         assert compared["right"]["totals"]["not_run"] == 2
         assert any(item["path"].endswith("/build_id") for item in compared["context_differences"])

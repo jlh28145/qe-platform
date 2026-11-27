@@ -137,3 +137,47 @@ def publish_plan_command(
         typer.echo(str(exc), err=True)
         raise typer.Exit(1) from exc
     typer.echo(json.dumps(result, sort_keys=True, indent=2, ensure_ascii=False))
+
+
+@app.command("compare-runs")
+def compare_runs(
+    left_run_id: str,
+    right_run_id: str,
+    api_url: str = typer.Option("http://127.0.0.1:8001"),
+    left_revision: int | None = None,
+    right_revision: int | None = None,
+    format: str = "json",
+    output: Annotated[
+        Path | None, typer.Option(help="Create a private file; never overwrite")
+    ] = None,
+) -> None:
+    """Export a verified comparison using QE_ACCESS_TOKEN and the authenticated API."""
+    import os
+    from uuid import UUID
+
+    from qe_platform.execution.comparison_client import fetch_comparison
+    from qe_platform.execution.comparison_exports import comparison_json, comparison_markdown
+
+    try:
+        if format not in {"json", "markdown"}:
+            raise ValueError("Format must be json or markdown")
+        data = fetch_comparison(
+            api_url,
+            UUID(left_run_id),
+            UUID(right_run_id),
+            os.environ.get("QE_ACCESS_TOKEN", ""),
+            left_revision,
+            right_revision,
+        )
+        content = comparison_json(data) if format == "json" else comparison_markdown(data)
+        if output is None:
+            typer.echo(content, nl=False)
+        else:
+            with os.fdopen(
+                os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8"
+            ) as target:
+                target.write(content)
+            typer.echo(f"Saved {output}")
+    except (ValueError, OSError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error

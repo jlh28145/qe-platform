@@ -1239,7 +1239,25 @@ async function start() {
     if (user && !user.expired && runId) await refresh(true);
     else if (user && !user.expired) {
       notify("Choose a project run, or create a new frozen run as an author.");
-      mountComparison(api, notify);
+      mountComparison(api, notify, async (path, filename) => {
+        const user = await manager.getUser();
+        if (!user || user.expired) throw new Error("Sign in again");
+        const response = await fetch(path, {
+          headers: { Authorization: `Bearer ${user.access_token}` },
+          credentials: "omit",
+          cache: "no-store",
+          redirect: "error",
+        });
+        if (!response.ok) throw new Error("Download failed");
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
       await mountProjects(api, notify, (identity) => {
         identityLabel = `Signed in · ${identity.roles.join(", ")}`;
         renderSession(true);

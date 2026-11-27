@@ -20,6 +20,7 @@ from qe_platform.execution.attempt_contracts import (
 from qe_platform.execution.attempt_service import AttemptService
 from qe_platform.execution.browse import RunBrowser, RunFilters
 from qe_platform.execution.comparison import ComparisonService, RunComparison
+from qe_platform.execution.comparison_exports import comparison_json, comparison_markdown
 from qe_platform.execution.contracts import (
     CreateRun,
     PlanChoicePage,
@@ -68,6 +69,34 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
         response.headers["Cache-Control"] = "no-store"
         return ComparisonService(engine).compare(
             left_run_id, right_run_id, identity, left_revision, right_revision
+        )
+
+    @router.get("/run-comparison/report")
+    def export_comparison(
+        left_run_id: UUID,
+        right_run_id: UUID,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        left_revision: Annotated[int | None, Query(ge=0, le=2147483647)] = None,
+        right_revision: Annotated[int | None, Query(ge=0, le=2147483647)] = None,
+        format: Literal["json", "markdown"] = "json",
+    ) -> Response:
+        data = ComparisonService(engine).compare(
+            left_run_id, right_run_id, identity, left_revision, right_revision
+        )
+        extension = "json" if format == "json" else "md"
+        filename = (
+            f"qe-comparison-{left_run_id}-r{data['left']['run']['revision']}-"
+            f"{right_run_id}-r{data['right']['run']['revision']}.{extension}"
+        )
+        return Response(
+            comparison_json(data) if format == "json" else comparison_markdown(data),
+            media_type="application/json" if format == "json" else "text/markdown",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Disposition": f'attachment; filename="{filename}"',
+            },
         )
 
     @router.post(

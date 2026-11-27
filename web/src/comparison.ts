@@ -11,6 +11,7 @@ function el(tag: string, text = "") {
 export function mountComparison(
   api: Api,
   notify: (message: string, error?: boolean) => void,
+  download: (path: string, filename: string) => Promise<void>,
 ) {
   $("comparison-form").onsubmit = async (event) => {
     event.preventDefault();
@@ -30,6 +31,43 @@ export function mountComparison(
       }
       const result = await api(`/api/v1/run-comparison?${params}`);
       output.append(el("h3", "Pinned run comparison"));
+      const pinned = new URLSearchParams({
+        left_run_id: result.left.run.run_id,
+        right_run_id: result.right.run.run_id,
+        left_revision: String(result.left.run.revision),
+        right_revision: String(result.right.run.revision),
+      });
+      const downloads = el("div");
+      downloads.className = "inline";
+      for (const format of ["json", "markdown"]) {
+        const button = el(
+          "button",
+          format === "json"
+            ? "Download comparison JSON"
+            : "Download comparison Markdown",
+        ) as HTMLButtonElement;
+        button.type = "button";
+        button.onclick = async () => {
+          button.disabled = true;
+          try {
+            const extension = format === "json" ? "json" : "md";
+            await download(
+              `/api/v1/run-comparison/report?${pinned}&format=${format}`,
+              `qe-comparison-${result.left.run.run_id}-r${result.left.run.revision}-${result.right.run.run_id}-r${result.right.run.revision}.${extension}`,
+            );
+          } catch {
+            notify(
+              "Could not download comparison. Sign in again and check access.",
+              true,
+            );
+          } finally {
+            button.disabled = false;
+          }
+        };
+        downloads.append(button);
+      }
+      output.append(downloads);
+
       output.append(
         el(
           "p",

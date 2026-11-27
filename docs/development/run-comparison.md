@@ -45,3 +45,38 @@ independent, including comparing two revisions of the same run.
 No database migration, comparison persistence, historical updates, evidence retrieval, file uploads,
 manual corrections or gate reevaluation occurs. Existing reports, attempts and decisions remain
 unchanged. Broader filtering, per-target coverage matrices and richer analytics remain later work.
+
+## Download and automate a comparison
+
+After loading a comparison, use **Download comparison JSON** or **Download comparison Markdown**.
+Downloads bind the actual run IDs/revisions in that displayed result. Editing the form afterward
+does not change them; submit a new comparison deliberately to change the displayed pair.
+JSON retains the complete nested reports, differences and digests. Markdown is a condensed review
+report with run identities, totals, case transitions, context differences and interpretation limits;
+it is not a complete audit-history export or a release decision.
+
+`GET /api/v1/run-comparison/report` accepts the same IDs/revisions plus `format=json|markdown`.
+Both formats are authenticated attachments with no-store and nosniff headers. Explicit revisions
+produce deterministic bytes after later attempts. Both sides still require project access on each
+request; an earlier comparison does not grant later access.
+
+The CLI uses `QE_ACCESS_TOKEN` from your protected credential environment:
+
+```bash
+# Replace LEFT_UUID and RIGHT_UUID with actual existing run IDs.
+uv run qe compare-runs LEFT_UUID RIGHT_UUID --left-revision 4 --right-revision 0
+uv run qe compare-runs LEFT_UUID RIGHT_UUID --left-revision 4 --right-revision 0 \
+  --format markdown --output comparison.md
+```
+
+Without revisions, the API resolves the pair and returns actual watermarks. Keep those watermarks
+for reproducible later exports. `--api-url` defaults to `http://127.0.0.1:8001`; the separate Docker
+demo uses `--api-url http://127.0.0.1:58101`. HTTPS and loopback HTTP origins are supported; embedded
+URL credentials, origin paths and redirects are rejected before forwarding bearer credentials.
+The response is bounded to 20 MB and both requested identities/revisions, outer comparison digest,
+and nested report digests are checked. These are content-consistency checks, not server signatures.
+
+Output defaults to stdout. `--output` creates a private mode-0600 file and refuses existing files,
+including symlinks. CLI failures omit server bodies/tokens. Markdown escapes metadata, and JSON
+context values use safe dynamically sized code fences so producer text cannot escape into markup.
+The exported files contain authorized project context/results; handle them like private reports.

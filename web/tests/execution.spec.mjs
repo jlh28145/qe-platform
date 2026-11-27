@@ -594,6 +594,26 @@ test("viewer compares pinned independent runs without changing history", async (
   await page.locator("#compare-left-revision").fill("0");
   await page.getByRole("button", { name: "Compare runs", exact: true }).click();
   await expect(result).toContainText("TC-DEVICE-01: not_run → passed");
+  // Editing a form after rendering cannot silently change the downloaded pair.
+  await page.locator("#compare-left-revision").fill("2");
+  const jsonDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download comparison JSON", exact: true })
+    .click();
+  const downloaded = await jsonDownload;
+  expect(downloaded.suggestedFilename()).toContain(`-r0-${b}-r2.json`);
+  const exported = JSON.parse(readFileSync(await downloaded.path(), "utf8"));
+  expect(exported.left.run.revision).toBe(0);
+  expect(exported.right.run.revision).toBe(2);
+  const markdownDownload = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download comparison Markdown", exact: true })
+    .click();
+  const markdown = await markdownDownload;
+  const content = readFileSync(await markdown.path(), "utf8");
+  expect(content).toContain("# QE Platform run comparison");
+  expect(content).toContain(exported.input_digest);
+
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(
