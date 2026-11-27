@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from qe_platform.db import database_ready
 from qe_platform.errors import DomainError
 from qe_platform.execution.http import runs_router
+from qe_platform.gates.http import gates_router
 from qe_platform.http_errors import domain_error
 from qe_platform.identity.config import AuthSettings
 from qe_platform.identity.http import authentication_dependency, project_principal, require_action
@@ -36,6 +37,7 @@ def create_app(settings: AuthSettings | None = None) -> FastAPI:
     application.include_router(plans_router(authenticate))
     application.include_router(runs_router(authenticate))
     application.include_router(imports_router(authenticate))
+    application.include_router(gates_router(authenticate))
 
     @application.get("/health")
     def health() -> dict[str, str]:
@@ -60,6 +62,7 @@ def create_app(settings: AuthSettings | None = None) -> FastAPI:
             "manage_targets",
             "create_run",
             "close_run",
+            "evaluate_gate",
         ]
         return {
             "subject": principal.subject,

@@ -28,7 +28,7 @@ uv run alembic upgrade head
 uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
-Readiness requires the current migration head (0006). Migration 0003 adds run/context tables and retains existing
+Readiness requires the current migration head (0007). Migration 0003 adds run/context tables and retains existing
 project/publication data. The demo source temporarily replaces the Lumen project's source
 allowlist in this shell. Old historical reads still work; restore your usual source settings
 before creating new runs from plans published from a different source alias or Git history.

@@ -4,7 +4,7 @@ Independent, original Quality Engineering Management Platform for small teams. P
 FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. This is a development foundation;
 immutable publication, frozen runs, manual attempt APIs and run closure are implemented.
 The execution workspace supports guided runs, evidence references and authenticated JUnit imports.
-Evidence uploads/alignment and release gates remain subsequent increments.
+Immutable release-gate evaluations are available; evidence uploads/alignment remain subsequent increments.
 
 ## Setup
 
@@ -28,7 +28,7 @@ uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
 `GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
-and migration 0006 is applied. Database details are never returned to clients. There are
+and migration 0007 is applied. Database details are never returned to clients. There are
 no authentication bypasses. Publication, target registration and run creation require author/admin
 permissions. Environment variables configure the app;
 it deliberately does not auto-load `.env`.
@@ -99,7 +99,7 @@ compose.yaml, Dockerfile, uv.lock
 docs/                        # original architecture pack and implementation records
 ```
 
-Evidence-reference and ingestion adapters are implemented; release-gate behavior remains deferred. See [M0 decisions](docs/architecture/decisions/0008-m0-foundation.md) and
+Evidence-reference, ingestion and immutable gate-evaluation adapters are implemented. See [M0 decisions](docs/architecture/decisions/0008-m0-foundation.md) and
 [implementation report](docs/planning/m0-implementation.md).
 
 ## Authoring
@@ -213,4 +213,4 @@ clients can read historical committed revisions without later attempts changing 
 `qe run-report` uses the API with `QE_ACCESS_TOKEN` supplied securely through the environment.
 See [report usage](docs/development/run-reports.md) and
 [ADR-0018](docs/architecture/decisions/0018-revision-pinned-run-reporting.md).
-These summaries are execution facts; release-gate decisions are the next M3 increment.
+These summaries are execution facts. Separate [gate evaluations](docs/development/gate-evaluations.md) preserve policy decisions against a pinned report revision.

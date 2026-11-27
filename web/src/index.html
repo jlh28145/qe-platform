@@ -227,6 +227,27 @@
           </p>
           <div id="imports"></div>
         </section>
+        <section class="card history">
+          <div class="inline spread">
+            <h2>Release gate evaluations</h2>
+            <button id="evaluate-gate" type="button" hidden>
+              Record gate evaluation
+            </button>
+          </div>
+          <p class="muted">
+            Default-release v1: failures fail; missing, blocked, skipped,
+            cancelled or unresolved imports need review. Evidence integrity and
+            cross-target coverage are not checked. Saved decisions never update
+            after retests.
+          </p>
+          <button id="discard-gate" type="button" class="secondary" hidden>
+            Discard unresolved evaluation
+          </button>
+          <div id="gate-history"></div>
+          <button id="more-gates" type="button" class="secondary" hidden>
+            Load more evaluations
+          </button>
+        </section>
         <section class="card" id="closure-panel">
           <h2>Close this run</h2>
           <p class="muted">

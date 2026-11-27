@@ -8,7 +8,7 @@ per case across selected targets, not a complete case-by-target matrix or releas
 Use Download JSON or Download Markdown to save the displayed revision. Reports contain the plan,
 frozen environment/target configuration, original definitions, latest observations/evidence and
 import counts. Full attempt/import history remains available separately. Imported unresolved entries
-are counts for review, never implicitly passed tests. No gate evaluation exists in this increment.
+are counts for review, never implicitly passed tests. Separate [gate evaluations](gate-evaluations.md) preserve decisions against these reports.
 
 ## API
 
@@ -39,7 +39,7 @@ accepts HTTPS or loopback HTTP origins and limits downloads to 10 MB. Output fil
 (mode 600), and existing files are never overwritten. Default stdout output is also report data;
 handle observations/configuration according to your sharing policy. No DB credentials are needed.
 
-No new migration beyond 0006 is required. Rebuild assets and restart the API after updating source
+Reporting itself requires no migration beyond 0006; the current application head is 0007 for gate evaluations. Rebuild assets and restart the API after updating source
 as described in execution-ui.md. Gates, immutable GateEvaluation storage and publication CLI remain
 follow-on M3 tasks. Gate policy decisions must reference exact summary/policy versions rather than
 reinterpret these counts as automatic release approval.

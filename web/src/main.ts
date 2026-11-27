@@ -40,6 +40,9 @@ let selected = 0;
 let busy = false;
 let historyCursor: number | null = null;
 let importCursor: number | null = null;
+let gateCursor: number | null = null;
+let gateBusy = false;
+const gatePendingKey = "qe.pending-gate.v1";
 let displayedReport: { runId: string; revision: number } | null = null;
 let pending: Pending | null = null;
 let identityLabel = "";
@@ -456,6 +459,7 @@ async function refresh(reset = false) {
   await loadHistory(true);
   await loadImports(true);
   await loadSummary();
+  await loadGates(true);
 }
 async function loadHistory(reset = false) {
   if (reset) {
@@ -737,9 +741,196 @@ async function downloadReport(format: "json" | "markdown") {
 }
 $("download-json").onclick = () => void downloadReport("json");
 $("download-markdown").onclick = () => void downloadReport("markdown");
+function gatePending(): Json | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(gatePendingKey) || "null");
+    return value && value.run_id === runId ? value : null;
+  } catch {
+    return null;
+  }
+}
+async function loadGates(reset = false) {
+  if (reset) {
+    gateCursor = 0;
+    $("gate-history").replaceChildren();
+  }
+  const pendingEvaluation = gatePending();
+  $("evaluate-gate").hidden = permissions.evaluate_gate !== true;
+  $<HTMLButtonElement>("evaluate-gate").disabled = gateBusy;
+  text(
+    "evaluate-gate",
+    pendingEvaluation ? "Retry same gate evaluation" : "Record gate evaluation",
+  );
+  $("discard-gate").hidden = !pendingEvaluation;
+  if (gateCursor === null) return;
+  const page = await api(
+    `/api/v1/runs/${runId}/gate-evaluations?after_sequence=${gateCursor}&limit=10`,
+  );
+  for (const item of page.items) {
+    const article = node("article", "", "attempt");
+    const label =
+      { pass: "Pass", fail: "Fail", needs_review: "Needs review" }[
+        item.outcome as string
+      ] || item.outcome;
+    article.append(
+      node(
+        "h3",
+        `Evaluation ${item.sequence} · ${label} · Run revision ${item.run_revision}`,
+      ),
+      node(
+        "p",
+        `${item.policy_id} v${item.policy_version} · ${item.evaluated_at}`,
+        "muted",
+      ),
+    );
+    if (item.run_revision !== run!.revision)
+      article.append(
+        node(
+          "p",
+          `Historical decision. Current run revision is ${run!.revision}.`,
+          "muted",
+        ),
+      );
+    const inspect = node(
+      "button",
+      "Inspect evaluation",
+      "secondary",
+    ) as HTMLButtonElement;
+    inspect.type = "button";
+    const detail = node("div");
+    inspect.onclick = async () => {
+      inspect.disabled = true;
+      try {
+        const saved = await api(
+          `/api/v1/runs/${runId}/gate-evaluations/${item.evaluation_id}`,
+        );
+        detail.replaceChildren(
+          node(
+            "p",
+            `Recorded by ${saved.actor.subject} · ${saved.client_id}`,
+            "muted",
+          ),
+        );
+        const list = node("ul");
+        for (const reason of saved.reasons)
+          list.append(
+            node(
+              "li",
+              `${reason.rule_id}: ${reason.outcome.replaceAll("_", " ")} — ${reason.message}${reason.case_ids.length ? " (" + reason.case_ids.join(", ") + ")" : ""}`,
+            ),
+          );
+        detail.append(list, node("h3", "Stored case outcomes"));
+        for (const selected of saved.report.run.cases)
+          detail.append(
+            node(
+              "p",
+              `${selected.case_id} · ${selected.status.replaceAll("_", " ")} · ${selected.definition.title}`,
+            ),
+          );
+        const provenance = node("details");
+        provenance.append(
+          node("summary", "Exact input and policy provenance"),
+          node(
+            "pre",
+            JSON.stringify(
+              {
+                run_revision: saved.run_revision,
+                input_digest: saved.input_digest,
+                policy_digest: saved.policy_digest,
+                policy: saved.policy,
+              },
+              null,
+              2,
+            ),
+          ),
+        );
+        detail.append(provenance);
+        inspect.hidden = true;
+      } catch (error) {
+        inspect.disabled = false;
+        notify(errorMessage(error), true);
+      }
+    };
+    article.append(inspect, detail);
+    $("gate-history").append(article);
+  }
+  if (reset && !page.items.length)
+    $("gate-history").append(
+      node("p", "No release gate evaluations recorded.", "muted"),
+    );
+  gateCursor = page.next_after_sequence;
+  $("more-gates").hidden = gateCursor === null;
+}
+$("more-gates").onclick = async () => {
+  try {
+    await loadGates();
+  } catch (error) {
+    notify(errorMessage(error), true);
+  }
+};
+$("discard-gate").onclick = () => {
+  if (
+    !gateBusy &&
+    confirm(
+      "Discard the unresolved evaluation delivery? It may already be recorded. Inspect history before making another.",
+    )
+  ) {
+    sessionStorage.removeItem(gatePendingKey);
+    void loadGates(true);
+  }
+};
+$("evaluate-gate").onclick = async () => {
+  if (!run || gateBusy || busy) return;
+  let delivery = gatePending();
+  if (!delivery) {
+    delivery = {
+      run_id: runId,
+      key: crypto.randomUUID(),
+      body: {
+        expected_revision: run.revision,
+        policy_id: "default-release",
+        policy_version: 1,
+      },
+    };
+    sessionStorage.setItem(gatePendingKey, JSON.stringify(delivery));
+  }
+  gateBusy = true;
+  updateSessionButtons();
+  $<HTMLButtonElement>("evaluate-gate").disabled = true;
+  try {
+    const result = await api(
+      `/api/v1/runs/${runId}/gate-evaluations`,
+      "POST",
+      delivery.body,
+      delivery.key,
+    );
+    sessionStorage.removeItem(gatePendingKey);
+    notify(
+      `Recorded gate ${result.outcome.replaceAll("_", " ")} for run revision ${result.run_revision}.`,
+    );
+    await loadGates(true);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      [403, 404, 409, 422].includes(error.status)
+    )
+      sessionStorage.removeItem(gatePendingKey);
+    notify(errorMessage(error), true);
+  } finally {
+    gateBusy = false;
+    updateSessionButtons();
+    $<HTMLButtonElement>("evaluate-gate").disabled = false;
+    text(
+      "evaluate-gate",
+      gatePending() ? "Retry same gate evaluation" : "Record gate evaluation",
+    );
+    $("discard-gate").hidden = !gatePending();
+  }
+};
 async function deliver() {
   if (!pending || busy) return;
   busy = true;
+  updateSessionButtons();
   renderCase(false);
   try {
     const receipt = await api(
@@ -766,8 +957,16 @@ async function deliver() {
     notify(errorMessage(error), true);
   } finally {
     busy = false;
+    updateSessionButtons();
     renderCase(false);
   }
+}
+function updateSessionButtons() {
+  $("session")
+    .querySelectorAll("button")
+    .forEach((button) => {
+      button.disabled = busy || gateBusy;
+    });
 }
 function renderSession(signedIn: boolean) {
   const button = node(
@@ -776,7 +975,7 @@ function renderSession(signedIn: boolean) {
     "secondary",
   ) as HTMLButtonElement;
   button.onclick = async () => {
-    if (busy) return;
+    if (busy || gateBusy) return;
     try {
       const user = await manager.getUser();
       if (user)
@@ -803,10 +1002,11 @@ function renderSession(signedIn: boolean) {
   if (signedIn) {
     const logout = node("button", "Sign out", "secondary") as HTMLButtonElement;
     logout.onclick = async () => {
-      if (busy) return;
+      if (busy || gateBusy) return;
       savePending(null);
       sessionStorage.removeItem("qe.open-run");
       sessionStorage.removeItem("qe.pending-run-create.v1");
+      sessionStorage.removeItem(gatePendingKey);
       try {
         await manager.signoutRedirect({
           post_logout_redirect_uri: location.origin + "/ui/signed-out",
@@ -819,6 +1019,7 @@ function renderSession(signedIn: boolean) {
     };
     $("session").append(logout);
   }
+  updateSessionButtons();
 }
 $("open-run").onsubmit = async (event) => {
   event.preventDefault();

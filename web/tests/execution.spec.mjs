@@ -521,3 +521,43 @@ test("reviewer downloads the displayed revision as JSON and Markdown", async ({
     ),
   ).toBe(true);
 });
+
+test("gate evaluations preserve a failure after later passing attempts", async ({
+  page,
+}) => {
+  const gateRun = process.env.QE_BROWSER_GATE_RUN;
+  await page.goto(`${base}/runs/${gateRun}/execute`);
+  await login(page, "demo-executor");
+  await expect(
+    page.getByRole("button", { name: "Record gate evaluation", exact: true }),
+  ).toBeHidden();
+  await outcome(page, "failed", "Synthetic gate failure");
+  await expect(page.locator("#run-meta")).toContainText("Revision 1");
+  await page.getByRole("button", { name: /Lumen notes preserves/ }).click();
+  await outcome(page, "passed", "Synthetic secondary case passed");
+  await expect(page.locator("#run-meta")).toContainText("Revision 2");
+  await login(page, "demo-admin", true);
+  await page
+    .getByRole("button", { name: "Record gate evaluation", exact: true })
+    .click();
+  await expect(page.locator("#gate-history")).toContainText(
+    "Evaluation 1 · Fail · Run revision 2",
+  );
+  await login(page, "demo-executor", true);
+  await outcome(page, "passed", "Synthetic retest passed");
+  await expect(page.locator("#run-meta")).toContainText("Revision 3");
+  await login(page, "demo-admin", true);
+  await page
+    .getByRole("button", { name: "Record gate evaluation", exact: true })
+    .click();
+  await expect(page.locator("#gate-history")).toContainText(
+    "Evaluation 2 · Pass · Run revision 3",
+  );
+  const original = page.locator("#gate-history > article").first();
+  await original
+    .getByRole("button", { name: "Inspect evaluation", exact: true })
+    .click();
+  await expect(original).toContainText("TC-DEVICE-01 · failed");
+  await expect(original).toContainText("Historical decision");
+  await page.screenshot({ path: "/tmp/qe-gate-history.png", fullPage: true });
+});

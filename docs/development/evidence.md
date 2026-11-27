@@ -1,7 +1,7 @@
 # Existing evidence references
 
 M1 supports metadata for existing lab/CI artifacts; it does not upload or retrieve files.
-Apply the current migration head (0006) and rebuild/restart as described in execution-ui.md.
+Apply the current migration head (0007) and rebuild/restart as described in execution-ui.md.
 Migration 0005 introduced evidence references; 0006 adds automated ingestion.
 Use stable lab IDs or HTTPS URIs with no credentials, query strings or fragments. Never paste
 tokens, signed URLs, sensitive device IDs or raw evidence content into reference fields.
