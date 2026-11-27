@@ -237,6 +237,17 @@ def verify(directory: Path) -> None:
                 "right_revision": 0,
             },
         )
+        filtered = call(
+            "GET",
+            "/api/v1/projects/lumen-demo/runs",
+            params={
+                "build_id": "portfolio-build-B",
+                "firmware": "fictional-fw-B",
+                "target_asset_id": target["asset_id"],
+                "status": "created",
+            },
+        )
+        assert [item["run_id"] for item in filtered["items"]] == [b["run_id"]]
         assert compared["same_plan_version"]
         assert compared["left"]["totals"]["passed"] == 2
         assert compared["right"]["totals"]["not_run"] == 2

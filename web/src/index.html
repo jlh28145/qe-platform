@@ -50,6 +50,35 @@
               </button>
             </div>
           </form>
+          <form id="run-filter-form" class="card">
+            <h3>Filter runs</h3>
+            <p>
+              Exact matches against frozen run context. All filters combine.
+            </p>
+            <fieldset id="run-filter-fields">
+              <label for="filter-status">Status</label
+              ><select id="filter-status">
+                <option value="">Any status</option>
+                <option value="created">Created</option>
+                <option value="in_progress">In progress</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <label for="filter-plan">Published plan version ID</label
+              ><input id="filter-plan" />
+              <label for="filter-build">Build ID</label
+              ><input id="filter-build" maxlength="200" />
+              <label for="filter-target">Target asset ID</label
+              ><input id="filter-target" maxlength="80" />
+              <label for="filter-firmware">Firmware</label
+              ><input id="filter-firmware" maxlength="200" />
+              <button type="submit">Apply run filters</button
+              ><button type="button" id="clear-run-filters" class="secondary">
+                Clear run filters
+              </button>
+            </fieldset>
+            <p id="run-filter-summary" class="muted">No filters applied.</p>
+          </form>
           <div id="project-runs"></div>
           <button id="more-runs" type="button" class="secondary" hidden>
             Load more runs

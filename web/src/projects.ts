@@ -128,6 +128,9 @@ export async function mountProjects(
   projectInput.value = sessionStorage.getItem("qe.project") || "lumen-demo";
   let project = "";
   let runCursor: string | null = null;
+  let appliedFilters = new URLSearchParams();
+  let runLoadSequence = 0;
+  let runsLoading = false;
   let planCursor: string | null = null;
   let targetCursor: string | null = null;
   let profiles: Json | undefined;
@@ -167,49 +170,72 @@ export async function mountProjects(
       Boolean(pending) || creating;
   }
   async function loadRuns(reset = false) {
-    if (reset) {
-      $("project-runs").replaceChildren();
-      runCursor = null;
-    }
-    const page = await api(
-      `/api/v1/projects/${encodeURIComponent(project)}/runs?limit=25${runCursor ? "&after=" + runCursor : ""}`,
-    );
-    for (const item of page.items) {
-      const row = el("article");
-      row.className = "attempt";
-      const link = el("a", item.published_label) as HTMLAnchorElement;
-      link.href = `/runs/${item.run_id}/execute`;
-      row.append(
-        link,
-        el(
-          "p",
-          `${item.status.replaceAll("_", " ")} · Revision ${item.revision} · ${item.target_count} targets`,
-        ),
-        el("p", `${item.created_at} · ${item.run_id}`),
-      );
-      for (const side of ["left", "right"]) {
-        const choose = el(
-          "button",
-          `Use as ${side} comparison`,
-        ) as HTMLButtonElement;
-        choose.type = "button";
-        choose.className = "secondary";
-        choose.onclick = () => {
-          $<HTMLInputElement>(`compare-${side}`).value = item.run_id;
-          $<HTMLInputElement>(`compare-${side}-revision`).value = String(
-            item.revision,
-          );
-        };
-        row.append(choose);
+    if (!reset && runsLoading) return;
+    const requestSequence = ++runLoadSequence;
+    runsLoading = true;
+    $<HTMLFieldSetElement>("run-filter-fields").disabled = true;
+    $<HTMLButtonElement>("more-runs").disabled = true;
+    try {
+      if (reset) {
+        $("more-runs").hidden = true;
+        $("project-runs").replaceChildren();
+        runCursor = null;
       }
-      $("project-runs").append(row);
-    }
-    if (reset && !page.items.length)
-      $("project-runs").append(
-        el("p", "No runs yet. Authors can create one below."),
+      const params = new URLSearchParams(appliedFilters);
+      params.set("limit", "25");
+      if (runCursor) params.set("after", runCursor);
+      const page = await api(
+        `/api/v1/projects/${encodeURIComponent(project)}/runs?${params}`,
       );
-    runCursor = page.next_after;
-    $("more-runs").hidden = !runCursor;
+      if (requestSequence !== runLoadSequence) return;
+      for (const item of page.items) {
+        const row = el("article");
+        row.className = "attempt";
+        const link = el("a", item.published_label) as HTMLAnchorElement;
+        link.href = `/runs/${item.run_id}/execute`;
+        row.append(
+          link,
+          el(
+            "p",
+            `${item.status.replaceAll("_", " ")} · Revision ${item.revision} · ${item.target_count} targets`,
+          ),
+          el("p", `${item.created_at} · ${item.run_id}`),
+        );
+        for (const side of ["left", "right"]) {
+          const choose = el(
+            "button",
+            `Use as ${side} comparison`,
+          ) as HTMLButtonElement;
+          choose.type = "button";
+          choose.className = "secondary";
+          choose.onclick = () => {
+            $<HTMLInputElement>(`compare-${side}`).value = item.run_id;
+            $<HTMLInputElement>(`compare-${side}-revision`).value = String(
+              item.revision,
+            );
+          };
+          row.append(choose);
+        }
+        $("project-runs").append(row);
+      }
+      if (reset && !page.items.length)
+        $("project-runs").append(
+          el(
+            "p",
+            appliedFilters.size
+              ? "No runs match the applied filters."
+              : "No runs yet. Authors can create one below.",
+          ),
+        );
+      runCursor = page.next_after;
+      $("more-runs").hidden = !runCursor;
+    } finally {
+      if (requestSequence === runLoadSequence) {
+        runsLoading = false;
+        $<HTMLFieldSetElement>("run-filter-fields").disabled = false;
+        $<HTMLButtonElement>("more-runs").disabled = false;
+      }
+    }
   }
   async function loadPlans(reset = false) {
     if (reset) {
@@ -361,6 +387,10 @@ export async function mountProjects(
   async function browse() {
     if (creating || browsing) return;
     browsing = true;
+    runLoadSequence++;
+    runsLoading = false;
+    $("more-runs").hidden = true;
+    $<HTMLFieldSetElement>("run-filter-fields").disabled = true;
     projectInput.disabled = true;
     $<HTMLButtonElement>("browse-project").disabled = true;
     generation++;
@@ -368,6 +398,7 @@ export async function mountProjects(
     if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(project)) {
       notify("Enter a valid project key.", true);
       browsing = false;
+      $<HTMLFieldSetElement>("run-filter-fields").disabled = false;
       pendingState();
       return;
     }
@@ -403,9 +434,38 @@ export async function mountProjects(
       notify((error as Error).message, true);
     } finally {
       browsing = false;
+      if (!runsLoading)
+        $<HTMLFieldSetElement>("run-filter-fields").disabled = false;
       pendingState();
     }
   }
+  function applyRunFilters() {
+    appliedFilters = new URLSearchParams();
+    for (const [id, key] of [
+      ["filter-status", "status"],
+      ["filter-plan", "plan_version_id"],
+      ["filter-build", "build_id"],
+      ["filter-target", "target_asset_id"],
+      ["filter-firmware", "firmware"],
+    ]) {
+      const value = $<HTMLInputElement>(id).value;
+      if (value !== "") appliedFilters.set(key, value);
+    }
+    $("run-filter-summary").textContent = appliedFilters.size
+      ? `Applied: ${Array.from(appliedFilters)
+          .map(([key, value]) => `${key}: ${value}`)
+          .join(" · ")}`
+      : "No filters applied.";
+    void loadRuns(true).catch((error) => notify(error.message, true));
+  }
+  $("run-filter-form").onsubmit = (event) => {
+    event.preventDefault();
+    applyRunFilters();
+  };
+  $("clear-run-filters").onclick = () => {
+    $<HTMLFormElement>("run-filter-form").reset();
+    applyRunFilters();
+  };
   $("project-form").onsubmit = (event) => {
     event.preventDefault();
     void browse();

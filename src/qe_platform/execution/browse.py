@@ -1,16 +1,18 @@
 """Project-scoped, bounded selection data for the run workspace."""
 
-from typing import Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from sqlalchemy import Engine, func, select
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import Engine, case, func, select
 from sqlalchemy.orm import Session
 
+from qe_platform.contexts.persistence import EnvironmentSnapshot, TargetSnapshot
 from qe_platform.contexts.service import require
 from qe_platform.db import Project
 from qe_platform.errors import DomainError
 from qe_platform.execution.attempt_models import RunEvent
-from qe_platform.execution.models import Run
+from qe_platform.execution.models import Run, RunTarget
 from qe_platform.identity.tokens import VerifiedIdentity
 from qe_platform.plans.contracts import PublicationSettings
 from qe_platform.plans.git_source import GitDefinitions
@@ -31,12 +33,32 @@ def bounds(limit: int) -> None:
         raise DomainError(422, "INVALID_PAGE", "Page size must be between 1 and 100")
 
 
+class RunFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["created", "in_progress", "completed", "cancelled"] | None = None
+    plan_version_id: UUID | None = None
+    build_id: Annotated[str, Field(min_length=1, max_length=200, pattern=r"^[^\x00]*$")] | None = (
+        None
+    )
+    target_asset_id: (
+        Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[^\x00]*$")] | None
+    ) = None
+    firmware: Annotated[str, Field(min_length=1, max_length=200, pattern=r"^[^\x00]*$")] | None = (
+        None
+    )
+
+
 class RunBrowser:
     def __init__(self, engine: Engine, sources: PublicationSettings) -> None:
         self.engine, self.sources = engine, sources
 
     def runs(
-        self, project: str, identity: VerifiedIdentity, limit: int, after: UUID | None
+        self,
+        project: str,
+        identity: VerifiedIdentity,
+        limit: int,
+        after: UUID | None,
+        filters: RunFilters | None = None,
     ) -> dict[str, Any]:
         bounds(limit)
         with Session(self.engine) as session:
@@ -57,6 +79,45 @@ class RunBrowser:
                 .order_by(Run.id)
                 .limit(limit + 1)
             )
+            selected = filters or RunFilters()
+            if selected.status is not None:
+                current_status = case(
+                    (RunEvent.kind.in_(["attempt", "imported"]), "in_progress"),
+                    else_=func.coalesce(RunEvent.kind, "created"),
+                )
+                query = query.where(current_status == selected.status)
+            if selected.plan_version_id is not None:
+                query = query.where(Run.plan_version_id == selected.plan_version_id)
+            if selected.build_id is not None:
+                query = query.where(
+                    select(EnvironmentSnapshot.id)
+                    .where(
+                        EnvironmentSnapshot.id == Run.environment_snapshot_id,
+                        EnvironmentSnapshot.snapshot_payload.contains(
+                            {"values": {"build_id": selected.build_id}}
+                        ),
+                    )
+                    .exists()
+                )
+            if selected.target_asset_id is not None or selected.firmware is not None:
+                target = (
+                    select(RunTarget.id)
+                    .join(TargetSnapshot, TargetSnapshot.id == RunTarget.target_snapshot_id)
+                    .where(RunTarget.run_id == Run.id)
+                )
+                if selected.target_asset_id is not None:
+                    target = target.where(
+                        TargetSnapshot.snapshot_payload.contains(
+                            {"target": {"asset_id": selected.target_asset_id}}
+                        )
+                    )
+                if selected.firmware is not None:
+                    target = target.where(
+                        TargetSnapshot.snapshot_payload.contains(
+                            {"values": {"firmware": selected.firmware}}
+                        )
+                    )
+                query = query.where(target.exists())
             if after is not None:
                 query = query.where(Run.id > after)
             rows = session.execute(query).all()

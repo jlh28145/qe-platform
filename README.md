@@ -8,6 +8,7 @@ Immutable release-gate evaluations are available; evidence uploads/alignment rem
 
 Signed-in project readers can [compare frozen runs](docs/development/run-comparison.md), including
 pinned historical outcomes and build/target configuration differences.
+[Run-list filters](docs/development/run-filters.md) find exact frozen builds, targets and firmware.
 
 ## Portfolio demo
 

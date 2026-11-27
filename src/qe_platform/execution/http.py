@@ -18,7 +18,7 @@ from qe_platform.execution.attempt_contracts import (
     SubmitAttempt,
 )
 from qe_platform.execution.attempt_service import AttemptService
-from qe_platform.execution.browse import RunBrowser
+from qe_platform.execution.browse import RunBrowser, RunFilters
 from qe_platform.execution.comparison import ComparisonService, RunComparison
 from qe_platform.execution.contracts import (
     CreateRun,
@@ -109,12 +109,37 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
     @router.get("/projects/{project}/runs", response_model=RunPage)
     def browse_runs(
         project: ProjectSlug,
+        response: Response,
         identity: Annotated[VerifiedIdentity, Depends(authenticate)],
         engine: Annotated[Engine, Depends(engine_dependency)],
         limit: Annotated[int, Query(ge=1, le=100)] = 25,
         after: UUID | None = None,
+        status: Literal["created", "in_progress", "completed", "cancelled"] | None = None,
+        plan_version_id: UUID | None = None,
+        build_id: Annotated[
+            str | None, Query(min_length=1, max_length=200, pattern=r"^[^\x00]*$")
+        ] = None,
+        target_asset_id: Annotated[
+            str | None, Query(min_length=1, max_length=80, pattern=r"^[^\x00]*$")
+        ] = None,
+        firmware: Annotated[
+            str | None, Query(min_length=1, max_length=200, pattern=r"^[^\x00]*$")
+        ] = None,
     ) -> dict[str, Any]:
-        return RunBrowser(engine, sources).runs(project, identity, limit, after)
+        response.headers["Cache-Control"] = "no-store"
+        return RunBrowser(engine, sources).runs(
+            project,
+            identity,
+            limit,
+            after,
+            RunFilters(
+                status=status,
+                plan_version_id=plan_version_id,
+                build_id=build_id,
+                target_asset_id=target_asset_id,
+                firmware=firmware,
+            ),
+        )
 
     @router.get("/projects/{project}/plans", response_model=PlanChoicePage)
     def browse_plans(

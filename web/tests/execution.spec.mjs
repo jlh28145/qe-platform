@@ -603,3 +603,44 @@ test("viewer compares pinned independent runs without changing history", async (
   await result.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "/tmp/qe-run-comparison.png", fullPage: true });
 });
+
+test("viewer filters frozen run context and clears filters without changing history", async ({
+  page,
+}) => {
+  const a = process.env.QE_BROWSER_ACCEPTANCE_A;
+  const b = process.env.QE_BROWSER_ACCEPTANCE_B;
+  await page.goto(`${base}/runs/${a}/execute`);
+  await login(page, "demo-viewer");
+  await page.goto(`${base}/ui/`);
+  await expect(page.locator("#project-runs article").first()).toBeVisible();
+  await page.locator("#filter-build").fill("acceptance-build-B");
+  await page.locator("#filter-firmware").fill("acceptance-fw-B");
+  await page.locator("#filter-status").selectOption("in_progress");
+  await page
+    .getByRole("button", { name: "Apply run filters", exact: true })
+    .click();
+  await expect(page.locator("#project-runs article")).toHaveCount(1);
+  await expect(page.locator("#project-runs")).toContainText(b);
+  await expect(page.locator("#project-runs")).not.toContainText(a);
+  await page.locator("#filter-build").fill("no-such-synthetic-build");
+  await page
+    .getByRole("button", { name: "Apply run filters", exact: true })
+    .click();
+  await expect(page.locator("#project-runs")).toContainText(
+    "No runs match the applied filters.",
+  );
+  await page
+    .getByRole("button", { name: "Clear run filters", exact: true })
+    .click();
+  await expect(page.locator("#project-runs")).toContainText(a);
+  await expect(page.locator("#project-runs")).toContainText(b);
+  await expect(page.locator("#filter-build")).toHaveValue("");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.locator("#run-filter-form").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/qe-run-filters.png" });
+});
