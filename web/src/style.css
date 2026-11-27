@@ -157,7 +157,7 @@ textarea {
 }
 .context-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 .run-heading {
@@ -169,7 +169,7 @@ textarea {
 }
 .execution-grid {
   display: grid;
-  grid-template-columns: 270px 1fr;
+  grid-template-columns: 270px minmax(0, 1fr);
   gap: 20px;
   margin: 24px 0;
 }
@@ -337,7 +337,7 @@ footer {
   }
   .context-grid,
   .execution-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .run-heading {
     align-items: flex-start;
@@ -412,4 +412,21 @@ footer {
 }
 #project-hub .check {
   margin-top: 24px;
+}
+
+/* Allow layout tracks and flex children to shrink around immutable IDs and metadata. */
+.card,
+.run-heading > div,
+fieldset {
+  min-width: 0;
+}
+#run-meta,
+#notice,
+h3 {
+  overflow-wrap: anywhere;
+}
+input,
+select,
+textarea {
+  max-width: 100%;
 }
