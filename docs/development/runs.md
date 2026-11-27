@@ -1,7 +1,7 @@
 # Two runs of one published plan
 
-This walkthrough verifies creation and frozen context. Results remain not_run; browser result
-entry is the next increment. Use only the fictional Lumen fixtures supplied with the project.
+This walkthrough verifies creation and frozen context. New runs start with not_run cases;
+continue with [manual attempt APIs](attempts.md) to record results. Browser entry is available in the [execution workspace](execution-ui.md). Use only the fictional Lumen fixtures supplied with the project.
 
 ## Prepare and start
 
@@ -28,7 +28,7 @@ uv run alembic upgrade head
 uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
-Readiness requires migration 0003. This migration adds run/context tables and retains existing
+Readiness requires migration 0004. Migration 0003 adds run/context tables and retains existing
 project/publication data. The demo source temporarily replaces the Lumen project's source
 allowlist in this shell. Old historical reads still work; restore your usual source settings
 before creating new runs from plans published from a different source alias or Git history.
@@ -106,7 +106,8 @@ A fresh submission UUID intentionally creates another independent run, even with
 values. Preserve a UUID when retrying an uncertain submission. Corrections require a new run;
 there is no baseline edit/delete endpoint. Zero targets are supported for software-only context:
 use platform=software and targets=[]. Target selection is optional in this initial contract;
-case-specific target requirements/confirmation belong to the subsequent execution policy/UI.
+attempts on a run with targets must explicitly select one of its frozen run-target IDs.
+Case-specific target compatibility and confirmation UI remain subsequent work.
 
 ## Validation and operations
 

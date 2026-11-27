@@ -1,9 +1,9 @@
-# QE Platform — Foundation and Frozen Run Contexts
+# QE Platform — Quality Engineering Management
 
 Independent, original Quality Engineering Management Platform for small teams. Python 3.12+,
 FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. This is a development foundation;
-manual execution, ingestion and evidence workflows are not implemented. Immutable plan
-publication, run creation with frozen context, and their identity boundary are implemented.
+immutable publication, frozen runs, manual attempt APIs and run closure are implemented.
+The manual execution web screen is available; typed evidence references are available; automated ingestion and uploads/alignment remain subsequent increments.
 
 ## Setup
 
@@ -16,6 +16,9 @@ set -a
 source .env
 set +a
 uv sync --locked --python 3.12
+# Node 22+ builds the browser app once (and after web changes).
+npm ci --prefix web
+npm --prefix web run build
 docker compose up -d --wait &&
 uv run alembic upgrade head &&
 uv run qe validate examples &&
@@ -24,7 +27,7 @@ uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
 `GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
-and migration 0003 is applied. Database details are never returned to clients. There are
+and migration 0005 is applied. Database details are never returned to clients. There are
 no authentication bypasses. Publication, target registration and run creation require author/admin
 permissions. Environment variables configure the app;
 it deliberately does not auto-load `.env`.
@@ -83,9 +86,9 @@ src/qe_platform/
   catalog/                   # case schema and definition validation
   contexts/                  # profile validation, target registry and frozen context
   plans/                     # pinned Git publication and immutable snapshots
-  execution/                 # run creation and fixed plan/target membership
+  execution/                 # frozen runs, append-only attempts and lifecycle
   identity/                  # OIDC verification and project authorization
-alembic/versions/            # project foundation, publication and frozen runs
+alembic/versions/            # foundation, publication, frozen runs and attempts
 tests/                       # negative/integrity tests and real PostgreSQL smoke test
 examples/                    # fictional Lumen software and simulated beacon cases
 .github/workflows/ci.yml      # lint, types, tests, package and container build
@@ -123,8 +126,8 @@ or stop unrelated services to resolve a port conflict.
 The first M1 increment adds opt-in Keycloak sign-in and verified project permissions.
 Follow [local identity setup](docs/development/identity.md) for generated credentials, Swagger
 sign-in, scoped CI verification and the real-provider tests. The default M0 startup still works
-with auth disabled. Publication and frozen run creation are available; result entry and the
-execution UI are subsequent increments.
+with auth disabled. Protected publication, run creation and result APIs require enabled identity;
+the execution UI is available at /ui/.
 See [ADR-0009](docs/architecture/decisions/0009-oidc-authentication-boundary.md).
 
 ## Publish an immutable plan
@@ -145,3 +148,37 @@ The [design decision](docs/architecture/decisions/0011-frozen-run-contexts.md) e
 profiles, snapshot ownership, retry behavior and database enforcement.
 
 Verification and remaining scope: [frozen run implementation record](docs/planning/m1-run-contexts-implementation.md).
+
+## Manual attempts and run closure
+
+Follow the [attempt API walkthrough](docs/development/attempts.md) to record outcomes, retry a
+submission, retest a case, inspect history and close a run. Executors/admins record attempts;
+authors/admins complete or cancel. Read the latest run revision before each new write.
+See [ADR-0012](docs/architecture/decisions/0012-append-only-execution-attempts.md) and the
+[implementation record](docs/planning/m1-attempts-implementation.md).
+
+## Execution workspace
+
+Open [the local workspace](http://127.0.0.1:8001/ui/) after building assets and restarting the
+API. Sign in through the screen, open a run ID, confirm the frozen target, record outcomes
+and inspect preserved history. There are no OAuth client fields to fill in. Existing local
+identity fixtures need `uv run python scripts/configure_ui_identity.py` once while Keycloak
+is running; this callback is already configured in the current workspace.
+See [setup and workflow](docs/development/execution-ui.md) and
+[ADR-0013](docs/architecture/decisions/0013-manual-execution-web.md).
+
+## Evidence metadata
+
+Attach existing log/video/photo/report/trace IDs or stable HTTPS references while recording an
+attempt. Optional source-native clock metadata is preserved without clock conversion or alignment.
+The platform does not retrieve artifacts or verify availability/checksums. See the
+[evidence walkthrough](docs/development/evidence.md) and
+[ADR-0014](docs/architecture/decisions/0014-evidence-reference-metadata.md).
+
+## Project workspace
+
+The [workspace home](http://127.0.0.1:8001/ui/) lists authorized project runs. Authors/admins can
+select a published plan, fill pinned environment/target profile fields and create a frozen run
+without copying UUIDs or JSON into Swagger. See the
+[project walkthrough](docs/development/project-workspace.md) and
+[ADR-0015](docs/architecture/decisions/0015-project-run-workspace.md).

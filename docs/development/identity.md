@@ -1,7 +1,7 @@
 # Local identity development
 
 This guide covers the Keycloak access-token boundary. Plan publication and frozen run creation
-are covered in publication.md and runs.md; result entry remains a subsequent increment.
+are covered in publication.md and runs.md; manual result APIs are covered in attempts.md.
 M0 startup still works with auth disabled; protected
 identity routes require credentials and fail closed. No identity is inferred from request
 JSON, cookies, X-User/X-Roles headers, or an API demo switch.
@@ -38,6 +38,33 @@ opening `.local/identity/credentials.json` locally. Credentials are private file
 checked in or printed by the setup script. Keycloak's separate bootstrap admin is
 `local-admin`; its generated password is in `.local/identity/keycloak.env`. This is an
 isolated local realm, not the production configuration.
+
+For guided execution, prefer [the web workspace](execution-ui.md); it supplies the client and
+callback automatically. Swagger remains available for development/admin API operations.
+
+## Swagger sign-in troubleshooting
+
+Use Swagger at http://127.0.0.1:8001/docs as the entry point. The OAuth client ID is
+`qe-browser`, its client secret is empty, and the scope is `openid`. The username
+`demo-author` or `demo-executor` belongs in the subsequent Keycloak login form, not the
+client ID field. The login URL must contain `/realms/qe-local/`. The `/admin/` console
+uses the master realm and separate bootstrap admin; application demo users cannot log in there.
+The account console is not needed for API authorization.
+
+Swagger's Logout clears its token but may retain the provider's browser session. To test a
+different role, use a separate private browser session and open Swagger there, then sign in
+with that role's username. Use a regular Chrome/Firefox window when the editor's embedded
+browser has callback problems. An Authorized label alone does not verify current role or
+unexpired access; use the project identity route below to confirm before writes.
+
+For `invalid_grant: Code not valid`, close stale login and oauth2-redirect tabs, reload the
+plain `/docs` address, and start one new authorization. Keycloak logs can distinguish a
+reused code from other failures. Do not refresh or reuse a callback URL; codes are one-time.
+For a later API 401, authorize again for a fresh token. Keep the same run submission UUID or
+attempt key/body when retrying an uncertain write. Do not reset databases or identity volumes.
+
+Local realm passwords are in `.local/identity/credentials.json`; copy only the password,
+without quotes. Do not share this file, bearer tokens or full generated Curl requests.
 
 Try these routes in Swagger after sign-in:
 
