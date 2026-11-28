@@ -305,15 +305,22 @@
         <section class="card history">
           <div class="inline spread">
             <h2>Release gate evaluations</h2>
+            <label for="gate-policy">Policy</label>
+            <select id="gate-policy">
+              <option value="1">Version 1 · across-target case outcomes</option>
+              <option value="2">Version 2 · every case/target pair</option>
+            </select>
             <button id="evaluate-gate" type="button" hidden>
               Record gate evaluation
             </button>
           </div>
           <p class="muted">
-            Default-release v1: failures fail; missing, blocked, skipped,
-            cancelled or unresolved imports need review. Evidence integrity and
-            cross-target coverage are not checked. Saved decisions never update
-            after retests.
+            Version 1 uses across-target case outcomes. Version 2 checks every
+            selected case/target pair, including the no-target scope for
+            software-only runs. Failures fail; missing, blocked, skipped,
+            cancelled or unresolved imports need review. Evidence integrity is
+            not checked by either version. Saved decisions never update after
+            retests.
           </p>
           <button id="discard-gate" type="button" class="secondary" hidden>
             Discard unresolved evaluation

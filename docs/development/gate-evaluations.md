@@ -1,6 +1,6 @@
 # Immutable gate evaluations
 
-Apply migration `0007` before starting the updated API. In the execution workspace,
+Apply the current migration head `0008` before starting the updated API (0007 introduced evaluations). In the execution workspace,
 sign in as a project reviewer or admin, refresh the run, and choose **Record gate evaluation**.
 Project readers can inspect the history and original stored decision. An earlier evaluation
 is marked historical when execution advances. A pass is a policy result, not deployment approval.
@@ -51,3 +51,31 @@ not independent cryptographic signatures of server authenticity.
 PostgreSQL rejects updates, deletes and truncation of policy/evaluation history. Downgrade refuses
 when evaluations exist. Back up before applying migrations; restore backups instead of deleting
 historical decisions. Gate evaluation does not modify attempts, plan snapshots, or run closure.
+
+## Explicit coverage-aware policy version 2
+
+Select **Version 2 · every case/target pair** before recording a new evaluation, or send
+`{"expected_revision": N, "policy_id": "default-release", "policy_version": 2}` to the same API.
+The API default and the browser's initial selection remain version 1 for compatibility. A pending
+retry keeps its original policy/version/body/key and locks the selector until resolved/discarded.
+
+Version 2 evaluates the full selected-case/frozen-target cross product. A current failure on any
+pair fails, including a critical-priority failure. Missing, blocked or skipped pairs require review.
+Software-only runs use one explicit null-target scope. Cancellation, unresolved imports and empty
+selection retain the version-1 review rules. Completion is not required; evidence integrity is
+still not evaluated. This is conservative: there are no applicability exclusions or waivers, so
+an intentionally unexecuted pair still requires review. Existing run closure semantics are unchanged.
+
+The `qe-gate-evaluation-v2` receipt preserves the complete report and `qe-target-coverage-v1`
+snapshot at the same execution watermark, their separate `report_digest`/`coverage_digest`, and
+an `input_digest` over canonical `{"report": REPORT, "coverage": COVERAGE}` including their nested
+digests. Target-specific reasons include affected case/run-target/asset/status pairs. Old receipts
+retain the version-1 shape and original canonical bytes/input semantics; they are not reevaluated.
+The history inspector shows stored pair reasons and coverage, even after later retests.
+
+Migration `0008` updates input consistency constraints to support both receipt protocols without
+rewriting existing rows. Back up before upgrade. Downgrade to `0007` refuses once a version-2
+evaluation exists; with legacy-only history it restores the original checks without losing rows.
+The existing immutable policy/receipt update/delete/truncate guards remain in force. A policy
+version cannot be reused with changed content. Authorized exact retries return the original
+receipt, including version-2 failures after later pairs pass.

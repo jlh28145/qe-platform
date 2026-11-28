@@ -94,3 +94,68 @@ def evaluate(report: dict[str, Any]) -> dict[str, Any]:
         else "pass"
     )
     return {"outcome": outcome, "reasons": reasons}
+
+
+def coverage_policy() -> dict[str, Any]:
+    policy = default_policy()
+    policy.update(version=2, engine="qe-gate-v2", cross_target_coverage="all_selected_pairs")
+    for rule in policy["rules"]:
+        if rule["id"] == "missing_execution":
+            rule["description"] = "Selected case/target pairs without outcomes"
+        elif rule["id"] in {"critical_failure", "other_failure", "blocked", "skipped"}:
+            rule["description"] += " on any frozen target or no-target scope"
+    return policy
+
+
+def evaluate_coverage(report: dict[str, Any], coverage: dict[str, Any]) -> dict[str, Any]:
+    from qe_platform.gates.contracts import AffectedPair, CoverageGateReason
+
+    # Preserve cancellation/import/empty rules, replacing only case-level classifications.
+    base = evaluate(report)
+    priority = {case["case_id"]: case["definition"]["priority"] for case in report["run"]["cases"]}
+    pair_rules: dict[str, list[dict[str, Any]]] = {
+        key: []
+        for key in ["critical_failure", "other_failure", "missing_execution", "blocked", "skipped"]
+    }
+    for row in coverage["rows"]:
+        for cell, scope in zip(row["cells"], coverage["scopes"], strict=True):
+            status = cell["status"]
+            rule_id = (
+                ("critical_failure" if priority[row["case_id"]] == "critical" else "other_failure")
+                if status == "failed"
+                else "missing_execution"
+                if status == "not_run"
+                else status
+            )
+            if rule_id in pair_rules:
+                pair_rules[rule_id].append(
+                    dict(
+                        case_id=row["case_id"],
+                        run_target_id=scope["run_target_id"],
+                        asset_id=scope["asset_id"],
+                        status=status,
+                    )
+                )
+    reasons = []
+    for rule, old in zip(coverage_policy()["rules"], base["reasons"], strict=True):
+        pairs = pair_rules.get(rule["id"], [])
+        triggered = bool(pairs) if rule["id"] in pair_rules else old["outcome"] != "pass"
+        reasons.append(
+            CoverageGateReason(
+                rule_id=rule["id"],
+                outcome=rule["outcome"] if triggered else "pass",
+                case_ids=sorted({pair["case_id"] for pair in pairs})
+                if rule["id"] in pair_rules
+                else old["case_ids"],
+                affected_pairs=[AffectedPair.model_validate(pair) for pair in pairs],
+                message=("Triggered: " if triggered else "Not triggered: ") + rule["description"],
+            ).model_dump(mode="json")
+        )
+    outcome = (
+        "fail"
+        if any(reason["outcome"] == "fail" for reason in reasons)
+        else "needs_review"
+        if any(reason["outcome"] == "needs_review" for reason in reasons)
+        else "pass"
+    )
+    return dict(outcome=outcome, reasons=reasons)

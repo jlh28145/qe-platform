@@ -814,7 +814,13 @@ async function loadGates(reset = false) {
     $("gate-history").replaceChildren();
   }
   const pendingEvaluation = gatePending();
+  if (pendingEvaluation)
+    $<HTMLSelectElement>("gate-policy").value = String(
+      pendingEvaluation.body.policy_version,
+    );
   $("evaluate-gate").hidden = permissions.evaluate_gate !== true;
+  $<HTMLSelectElement>("gate-policy").disabled =
+    gateBusy || Boolean(gatePending()) || permissions.evaluate_gate !== true;
   $<HTMLButtonElement>("evaluate-gate").disabled = gateBusy;
   text(
     "evaluate-gate",
@@ -878,7 +884,35 @@ async function loadGates(reset = false) {
               `${reason.rule_id}: ${reason.outcome.replaceAll("_", " ")} — ${reason.message}${reason.case_ids.length ? " (" + reason.case_ids.join(", ") + ")" : ""}`,
             ),
           );
-        detail.append(list, node("h3", "Stored case outcomes"));
+        detail.append(list);
+        if (saved.coverage) {
+          detail.append(node("h3", "Stored per-target coverage"));
+          const pairs = node("ul");
+          for (const reason of saved.reasons)
+            for (const pair of reason.affected_pairs || []) {
+              pairs.append(
+                node(
+                  "li",
+                  `${pair.case_id} · ${pair.asset_id || "No-target scope"} · ${pair.status.replaceAll("_", " ")}`,
+                ),
+              );
+            }
+          detail.append(
+            pairs,
+            node(
+              "p",
+              `${saved.coverage.totals.selected} pairs · ${saved.coverage.totals.not_run} not run · Coverage digest ${saved.coverage_digest}`,
+            ),
+          );
+        }
+        detail.append(
+          node(
+            "h3",
+            saved.coverage
+              ? "Stored across-target case summary"
+              : "Stored case outcomes",
+          ),
+        );
         for (const selected of saved.report.run.cases)
           detail.append(
             node(
@@ -896,6 +930,8 @@ async function loadGates(reset = false) {
                 run_revision: saved.run_revision,
                 input_digest: saved.input_digest,
                 policy_digest: saved.policy_digest,
+                report_digest: saved.report_digest,
+                coverage_digest: saved.coverage_digest,
                 policy: saved.policy,
               },
               null,
@@ -948,12 +984,13 @@ $("evaluate-gate").onclick = async () => {
       body: {
         expected_revision: run.revision,
         policy_id: "default-release",
-        policy_version: 1,
+        policy_version: Number($<HTMLSelectElement>("gate-policy").value),
       },
     };
     sessionStorage.setItem(gatePendingKey, JSON.stringify(delivery));
   }
   gateBusy = true;
+  $<HTMLSelectElement>("gate-policy").disabled = true;
   updateSessionButtons();
   $<HTMLButtonElement>("evaluate-gate").disabled = true;
   try {
@@ -977,6 +1014,7 @@ $("evaluate-gate").onclick = async () => {
     notify(errorMessage(error), true);
   } finally {
     gateBusy = false;
+    $<HTMLSelectElement>("gate-policy").disabled = Boolean(gatePending());
     updateSessionButtons();
     $<HTMLButtonElement>("evaluate-gate").disabled = false;
     text(

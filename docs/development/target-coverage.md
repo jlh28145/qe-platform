@@ -40,5 +40,5 @@ revision reproduces the payload/digest after retests or a source Git outage. The
 content consistency, not an independent server signature.
 
 Responses use no-store and require existing project access. No migration, artifact retrieval,
-retention change, comparison/report format change or gate reevaluation is introduced. CSV exports,
-applicability modeling and coverage-aware versioned gate policies remain future increments.
+retention change, comparison/report format change or gate reevaluation is introduced. Coverage-aware [policy version 2](gate-evaluations.md#explicit-coverage-aware-policy-version-2)
+is now available by explicit selection. CSV exports and applicability modeling remain future work.

@@ -699,3 +699,39 @@ test("per-target coverage retains a first-unit failure after a second-unit pass"
   await page.locator("#coverage-scopes").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "/tmp/qe-target-coverage.png" });
 });
+
+test("reviewer explicitly selects coverage policy and inspects stored target reasons", async ({
+  page,
+}) => {
+  const coverageRun = process.env.QE_BROWSER_COVERAGE_RUN;
+  await page.goto(`${base}/runs/${coverageRun}/execute`);
+  await login(page, "demo-admin");
+  await page.locator("#gate-policy").selectOption("2");
+  await page
+    .getByRole("button", { name: "Record gate evaluation", exact: true })
+    .click();
+  await expect(page.locator("#gate-history")).toContainText(
+    "Evaluation 1 · Fail · Run revision 2",
+  );
+  await expect(page.locator("#gate-history")).toContainText(
+    "default-release v2",
+  );
+  await page
+    .getByRole("button", { name: "Inspect evaluation", exact: true })
+    .click();
+  await expect(page.locator("#gate-history")).toContainText(
+    "Stored per-target coverage",
+  );
+  await expect(page.locator("#gate-history")).toContainText(
+    "4 pairs · 2 not run",
+  );
+  await expect(page.locator("#gate-history")).toContainText("TC-DEVICE-01");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.locator("#gate-history").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "/tmp/qe-coverage-policy.png" });
+});

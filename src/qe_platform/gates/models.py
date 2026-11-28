@@ -19,17 +19,29 @@ from sqlalchemy.orm import Mapped, mapped_column
 from qe_platform.db import Base
 
 GATE_IDENTITY = (
-    "COALESCE(evaluation_payload->>'algorithm' = 'qe-gate-evaluation-v1' AND "
+    "COALESCE(evaluation_payload->>'algorithm' IN "
+    "('qe-gate-evaluation-v1','qe-gate-evaluation-v2') AND "
     "evaluation_payload->>'evaluation_id' = id::text AND "
     "evaluation_payload->>'run_id' = run_id::text AND "
     "evaluation_payload->>'outcome' = outcome AND "
     "evaluation_payload->>'input_digest' = input_digest AND "
-    "evaluation_payload->'report'->>'input_digest' = input_digest AND "
+    "(CASE WHEN evaluation_payload->>'algorithm' = 'qe-gate-evaluation-v1' THEN "
+    "evaluation_payload->'report'->>'input_digest' = input_digest ELSE "
+    "evaluation_payload->>'report_digest' = evaluation_payload->'report'->>'input_digest' AND "
+    "evaluation_payload->>'coverage_digest' = evaluation_payload->'coverage'->>'input_digest' AND "
+    "evaluation_payload->'coverage'->'run' = evaluation_payload->'report'->'run' END) AND "
     "evaluation_payload->'report'->'run'->>'run_id' = run_id::text AND "
     "(evaluation_payload->'report'->'run'->>'revision')::integer = run_revision AND "
     "(evaluation_payload->>'sequence')::integer = sequence AND "
     "evaluation_payload->>'submission_id' = submission_id::text AND "
     "(evaluation_payload->>'evaluated_at')::timestamptz = evaluated_at,false)"
+)
+GATE_INPUT_BYTES = (
+    "COALESCE(convert_from(input_content,'UTF8')::jsonb = "
+    "CASE WHEN evaluation_payload->>'algorithm' = 'qe-gate-evaluation-v1' "
+    "THEN (evaluation_payload->'report') - 'input_digest' "
+    "ELSE jsonb_build_object('report', evaluation_payload->'report', "
+    "'coverage', evaluation_payload->'coverage') END, false)"
 )
 
 
@@ -75,8 +87,7 @@ class GateEvaluation(Base):
             name="ck_gate_input_digest",
         ),
         CheckConstraint(
-            "convert_from(input_content,'UTF8')::jsonb = "
-            "(evaluation_payload->'report') - 'input_digest'",
+            GATE_INPUT_BYTES,
             name="ck_gate_input_bytes",
         ),
         CheckConstraint(

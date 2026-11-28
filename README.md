@@ -13,6 +13,8 @@ Comparison reports download as JSON/Markdown in the workspace or through `qe com
 
 [Per-target coverage](docs/development/target-coverage.md) keeps each frozen unit’s outcomes and
 unexecuted cases visible independently.
+[Gate policy version 2](docs/development/gate-evaluations.md#explicit-coverage-aware-policy-version-2)
+can explicitly require every pair; historical version-1 decisions remain unchanged.
 
 ## Portfolio demo
 
@@ -42,7 +44,7 @@ uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
 `GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
-and migration 0007 is applied. Database details are never returned to clients. There are
+and migration 0008 is applied. Database details are never returned to clients. There are
 no authentication bypasses. Publication, target registration and run creation require author/admin
 permissions. Environment variables configure the app;
 it deliberately does not auto-load `.env`.

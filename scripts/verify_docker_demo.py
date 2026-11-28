@@ -210,6 +210,17 @@ def verify(directory: Path) -> None:
             headers={"Idempotency-Key": str(uuid4())},
         )
         assert passed["outcome"] == "pass"
+        coverage_gate = call(
+            "POST",
+            path + "/gate-evaluations",
+            "admin",
+            json={"expected_revision": 4, "policy_version": 2},
+            headers={"Idempotency-Key": str(uuid4())},
+        )
+        assert coverage_gate["outcome"] == "pass"
+        assert coverage_gate["coverage"]["totals"]["passed"] == 2
+        assert coverage_gate["algorithm"] == "qe-gate-evaluation-v2"
+
         assert (
             call("GET", path + "/gate-evaluations/" + failed["evaluation_id"], "executor") == failed
         )

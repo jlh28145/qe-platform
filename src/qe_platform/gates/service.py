@@ -10,11 +10,12 @@ from qe_platform.contexts.canonical import context_bytes, digest
 from qe_platform.contexts.service import require
 from qe_platform.errors import DomainError
 from qe_platform.execution.attempt_service import execution_run
+from qe_platform.execution.coverage import CoverageService
 from qe_platform.execution.projection import event_state
 from qe_platform.execution.reports import ReportService
-from qe_platform.gates.contracts import EvaluateGate, GateView
+from qe_platform.gates.contracts import CoverageGateView, EvaluateGate, LegacyGateView
 from qe_platform.gates.models import GateEvaluation, GatePolicy
-from qe_platform.gates.policy import default_policy, evaluate
+from qe_platform.gates.policy import coverage_policy, default_policy, evaluate, evaluate_coverage
 from qe_platform.identity.tokens import VerifiedIdentity
 
 
@@ -66,7 +67,7 @@ class GateService:
                 raise DomainError(
                     409, "STALE_RUN", "Refresh before evaluating", {"current_revision": revision}
                 )
-            policy = default_policy()
+            policy = coverage_policy() if request.policy_version == 2 else default_policy()
             if (request.policy_id, request.policy_version) != (
                 policy["policy_id"],
                 policy["version"],
@@ -96,7 +97,29 @@ class GateService:
                     "Policy content changed without a version bump",
                 )
             report = ReportService(self.engine).summary(run_id, identity, revision)
-            result = evaluate(report)
+            coverage = (
+                CoverageService(self.engine).read(run_id, identity, revision)
+                if request.policy_version == 2
+                else None
+            )
+            result = (
+                evaluate_coverage(report, coverage) if coverage is not None else evaluate(report)
+            )
+            extra = (
+                {
+                    "coverage": coverage,
+                    "report_digest": report["input_digest"],
+                    "coverage_digest": coverage["input_digest"],
+                }
+                if coverage is not None
+                else {}
+            )
+            input_payload = (
+                {"report": report, "coverage": coverage}
+                if coverage is not None
+                else {key: value for key, value in report.items() if key != "input_digest"}
+            )
+            input_digest = digest(context_bytes(input_payload))
             sequence = (
                 session.scalar(
                     select(func.max(GateEvaluation.sequence)).where(GateEvaluation.run_id == run_id)
@@ -106,9 +129,12 @@ class GateService:
             evaluated_at = session.scalar(select(func.clock_timestamp()))
             assert evaluated_at is not None
             evaluation_id = uuid4()
-            payload = GateView.model_validate(
+            view_model = CoverageGateView if coverage is not None else LegacyGateView
+            payload: dict[str, Any] = view_model.model_validate(
                 {
-                    "algorithm": "qe-gate-evaluation-v1",
+                    "algorithm": "qe-gate-evaluation-v2"
+                    if coverage is not None
+                    else "qe-gate-evaluation-v1",
                     "evaluation_id": str(evaluation_id),
                     "run_id": str(run_id),
                     "sequence": sequence,
@@ -119,13 +145,12 @@ class GateService:
                     "client_id": identity.client_id,
                     "policy": policy,
                     "policy_digest": policy_digest,
-                    "input_digest": report["input_digest"],
+                    "input_digest": input_digest,
                     "report": report,
+                    **extra,
                     **result,
                 }
             ).model_dump(mode="json")
-            input_payload = dict(report)
-            input_payload.pop("input_digest")
             content = context_bytes(payload)
             session.add(
                 GateEvaluation(
@@ -138,7 +163,7 @@ class GateService:
                     policy_id=policy["policy_id"],
                     policy_version=policy["version"],
                     policy_digest=policy_digest,
-                    input_digest=report["input_digest"],
+                    input_digest=input_digest,
                     input_content=context_bytes(input_payload),
                     outcome=result["outcome"],
                     evaluated_at=evaluated_at,

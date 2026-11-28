@@ -33,7 +33,7 @@ def database_ready() -> bool:
         with engine.connect() as connection:
             return (
                 connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
-                == "0007"
+                == "0008"
             )
     except Exception:
         return False

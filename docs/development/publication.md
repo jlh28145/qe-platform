@@ -19,7 +19,7 @@ uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
 ```
 
 Generate identity fixtures once if not already present, following the identity setup guide.
-The API needs the current migration head (0007; publication was introduced in 0002) for readiness; no existing project rows are replaced. No publication
+The API needs the current migration head (0008; publication was introduced in 0002) for readiness; no existing project rows are replaced. No publication
 is made by migration or startup. Add the generated source JSON to your environment management
 if you want it to survive a new shell. Default source configuration is empty, so publishing
 without it returns 503 SOURCE_UNCONFIGURED. Repository relocation requires updating its path.
