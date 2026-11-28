@@ -15,6 +15,7 @@ Comparison reports download as JSON/Markdown in the workspace or through `qe com
 unexecuted cases visible independently.
 [Gate policy version 2](docs/development/gate-evaluations.md#explicit-coverage-aware-policy-version-2)
 can explicitly require every pair; historical version-1 decisions remain unchanged.
+Original gate receipts download as JSON/Markdown or through `qe gate-report`.
 
 ## Portfolio demo
 

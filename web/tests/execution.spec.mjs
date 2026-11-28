@@ -559,6 +559,27 @@ test("gate evaluations preserve a failure after later passing attempts", async (
     .click();
   await expect(original).toContainText("TC-DEVICE-01 · failed");
   await expect(original).toContainText("Historical decision");
+  const gateDownload = page.waitForEvent("download");
+  await original
+    .getByRole("button", { name: "Download gate JSON", exact: true })
+    .click();
+  const gateFile = await gateDownload;
+  const exportedGate = JSON.parse(readFileSync(await gateFile.path(), "utf8"));
+  expect(exportedGate.evaluation.outcome).toBe("fail");
+  expect(exportedGate.evaluation.run_revision).toBe(2);
+  expect(exportedGate.evaluation.algorithm).toBe("qe-gate-evaluation-v1");
+  expect(gateFile.suggestedFilename()).toBe(
+    `qe-gate-${exportedGate.evaluation.evaluation_id}.json`,
+  );
+  const gateMarkdownDownload = page.waitForEvent("download");
+  await original
+    .getByRole("button", { name: "Download gate Markdown", exact: true })
+    .click();
+  const gateMarkdown = await gateMarkdownDownload;
+  const gateText = readFileSync(await gateMarkdown.path(), "utf8");
+  expect(gateText).toContain("Outcome: fail");
+  expect(gateText).toContain(exportedGate.receipt_digest);
+
   await page.screenshot({ path: "/tmp/qe-gate-history.png", fullPage: true });
 });
 
@@ -726,6 +747,16 @@ test("reviewer explicitly selects coverage policy and inspects stored target rea
     "4 pairs · 2 not run",
   );
   await expect(page.locator("#gate-history")).toContainText("TC-DEVICE-01");
+  const download = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download gate JSON", exact: true })
+    .click();
+  const receiptFile = await download;
+  const exported = JSON.parse(readFileSync(await receiptFile.path(), "utf8"));
+  expect(exported.evaluation.algorithm).toBe("qe-gate-evaluation-v2");
+  expect(exported.evaluation.coverage.totals.selected).toBe(4);
+  expect(exported.evaluation.outcome).toBe("fail");
+
   await page.setViewportSize({ width: 390, height: 844 });
   expect(
     await page.evaluate(

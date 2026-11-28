@@ -181,3 +181,43 @@ def compare_runs(
     except (ValueError, OSError) as error:
         typer.echo(str(error), err=True)
         raise typer.Exit(1) from error
+
+
+@app.command("gate-report")
+def gate_report(
+    run_id: str,
+    evaluation_id: str,
+    api_url: str = "http://127.0.0.1:8001",
+    format: str = "json",
+    output: Annotated[
+        Path | None, typer.Option(help="Create a private file; never overwrite")
+    ] = None,
+) -> None:
+    """Export an original immutable gate receipt using QE_ACCESS_TOKEN."""
+    import os
+    from uuid import UUID
+
+    from qe_platform.gates.client import fetch_gate
+    from qe_platform.gates.exports import gate_json, gate_markdown
+
+    try:
+        if format not in {"json", "markdown"}:
+            raise ValueError("Format must be json or markdown")
+        data = fetch_gate(
+            api_url, UUID(run_id), UUID(evaluation_id), os.environ.get("QE_ACCESS_TOKEN", "")
+        )
+        content = gate_json(data) if format == "json" else gate_markdown(data)
+        if output is None:
+            typer.echo(content, nl=False)
+        else:
+            with os.fdopen(
+                os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600),
+                "w",
+                encoding="utf-8",
+                newline="\n",
+            ) as target:
+                target.write(content)
+            typer.echo(f"Saved {output}")
+    except (ValueError, OSError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(1) from error

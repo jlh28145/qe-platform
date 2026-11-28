@@ -1,5 +1,5 @@
 from collections.abc import Callable, Iterator
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from qe_platform.db import Settings
 from qe_platform.errors import DomainError
 from qe_platform.gates.contracts import EvaluateGate, GatePage, GateView
+from qe_platform.gates.exports import gate_export, gate_json, gate_markdown
 from qe_platform.gates.service import GateService
 from qe_platform.http_errors import SafeValidationRoute
 from qe_platform.identity.tokens import VerifiedIdentity
@@ -63,6 +64,33 @@ def gates_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
     ) -> dict[str, Any]:
         response.headers["Cache-Control"] = "no-store"
         return GateService(engine).read(run_id, evaluation_id, identity)
+
+    @router.get("/{run_id}/gate-evaluations/{evaluation_id}/report")
+    def export(
+        run_id: UUID,
+        evaluation_id: UUID,
+        identity: Annotated[VerifiedIdentity, Depends(authenticate)],
+        engine: Annotated[Engine, Depends(engine_dependency)],
+        format: Literal["json", "markdown"] = "json",
+    ) -> Response:
+        try:
+            data = gate_export(GateService(engine).read(run_id, evaluation_id, identity))
+        except ValueError as error:
+            raise DomainError(
+                503, "GATE_RECEIPT_INVALID", "Stored gate receipt could not be verified"
+            ) from error
+        extension = "json" if format == "json" else "md"
+        return Response(
+            gate_json(data) if format == "json" else gate_markdown(data),
+            media_type="application/json" if format == "json" else "text/markdown",
+            headers={
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff",
+                "Content-Disposition": (
+                    f'attachment; filename="qe-gate-{evaluation_id}.{extension}"'
+                ),
+            },
+        )
 
     @router.get("/{run_id}/gate-evaluations", response_model=GatePage)
     def history(

@@ -15,6 +15,7 @@ from uuid import UUID, uuid4
 import httpx
 
 from qe_platform.execution.report_client import fetch_report
+from qe_platform.gates.client import fetch_gate
 from qe_platform.plans.client import publish_plan
 from qe_platform.plans.contracts import PublishRequest
 
@@ -220,6 +221,14 @@ def verify(directory: Path) -> None:
         assert coverage_gate["outcome"] == "pass"
         assert coverage_gate["coverage"]["totals"]["passed"] == 2
         assert coverage_gate["algorithm"] == "qe-gate-evaluation-v2"
+        exported_legacy = fetch_gate(
+            origin, UUID(a["run_id"]), UUID(failed["evaluation_id"]), tokens["author"]
+        )
+        assert exported_legacy["evaluation"] == failed
+        exported_coverage = fetch_gate(
+            origin, UUID(a["run_id"]), UUID(coverage_gate["evaluation_id"]), tokens["author"]
+        )
+        assert exported_coverage["evaluation"] == coverage_gate
 
         assert (
             call("GET", path + "/gate-evaluations/" + failed["evaluation_id"], "executor") == failed

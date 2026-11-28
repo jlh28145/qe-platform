@@ -759,6 +759,25 @@ async function loadSummary() {
   $<HTMLButtonElement>("download-json").disabled = false;
   $<HTMLButtonElement>("download-markdown").disabled = false;
 }
+async function privateDownload(path: string, filename: string) {
+  const user = await manager.getUser();
+  if (!user || user.expired) throw new Error("Sign in again");
+  const response = await fetch(path, {
+    headers: { Authorization: `Bearer ${user.access_token}` },
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error("Download failed");
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 async function downloadReport(format: "json" | "markdown") {
   if (!displayedReport) return;
   const { revision, runId: id } = displayedReport;
@@ -809,6 +828,7 @@ function gatePending(): Json | null {
   }
 }
 async function loadGates(reset = false) {
+  const gateRunId = runId;
   if (reset) {
     gateCursor = 0;
     $("gate-history").replaceChildren();
@@ -829,8 +849,9 @@ async function loadGates(reset = false) {
   $("discard-gate").hidden = !pendingEvaluation;
   if (gateCursor === null) return;
   const page = await api(
-    `/api/v1/runs/${runId}/gate-evaluations?after_sequence=${gateCursor}&limit=10`,
+    `/api/v1/runs/${gateRunId}/gate-evaluations?after_sequence=${gateCursor}&limit=10`,
   );
+  if (runId !== gateRunId) return;
   for (const item of page.items) {
     const article = node("article", "", "attempt");
     const label =
@@ -856,6 +877,33 @@ async function loadGates(reset = false) {
           "muted",
         ),
       );
+    const downloads = node("div", "", "inline");
+    for (const format of ["json", "markdown"]) {
+      const button = node(
+        "button",
+        format === "json" ? "Download gate JSON" : "Download gate Markdown",
+        "secondary",
+      ) as HTMLButtonElement;
+      button.type = "button";
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          await privateDownload(
+            `/api/v1/runs/${gateRunId}/gate-evaluations/${item.evaluation_id}/report?format=${format}`,
+            `qe-gate-${item.evaluation_id}.${format === "json" ? "json" : "md"}`,
+          );
+        } catch {
+          notify(
+            "Could not download the stored gate receipt. Check sign-in and project access.",
+            true,
+          );
+        } finally {
+          button.disabled = false;
+        }
+      };
+      downloads.append(button);
+    }
+    article.append(downloads);
     const inspect = node(
       "button",
       "Inspect evaluation",
@@ -867,7 +915,7 @@ async function loadGates(reset = false) {
       inspect.disabled = true;
       try {
         const saved = await api(
-          `/api/v1/runs/${runId}/gate-evaluations/${item.evaluation_id}`,
+          `/api/v1/runs/${gateRunId}/gate-evaluations/${item.evaluation_id}`,
         );
         detail.replaceChildren(
           node(
@@ -1335,25 +1383,7 @@ async function start() {
     if (user && !user.expired && runId) await refresh(true);
     else if (user && !user.expired) {
       notify("Choose a project run, or create a new frozen run as an author.");
-      mountComparison(api, notify, async (path, filename) => {
-        const user = await manager.getUser();
-        if (!user || user.expired) throw new Error("Sign in again");
-        const response = await fetch(path, {
-          headers: { Authorization: `Bearer ${user.access_token}` },
-          credentials: "omit",
-          cache: "no-store",
-          redirect: "error",
-        });
-        if (!response.ok) throw new Error("Download failed");
-        const url = URL.createObjectURL(await response.blob());
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = filename;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      });
+      mountComparison(api, notify, privateDownload);
       await mountProjects(api, notify, (identity) => {
         identityLabel = `Signed in · ${identity.roles.join(", ")}`;
         renderSession(true);

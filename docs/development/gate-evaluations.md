@@ -79,3 +79,42 @@ evaluation exists; with legacy-only history it restores the original checks with
 The existing immutable policy/receipt update/delete/truncate guards remain in force. A policy
 version cannot be reused with changed content. Authorized exact retries return the original
 receipt, including version-2 failures after later pairs pass.
+
+## Portable original decision receipts
+
+Each history entry offers **Download gate JSON** and **Download gate Markdown**, including old
+failures after later passes. Select the actual history entry you want to review; exports read its
+original saved receipt rather than evaluating current execution or current policy code again.
+Project readers can download decisions even when they cannot create evaluations.
+
+`GET /api/v1/runs/{run_id}/gate-evaluations/{evaluation_id}/report?format=json|markdown` returns an
+authenticated, no-store/nosniff attachment. JSON uses this portable envelope:
+
+```json
+{"algorithm": "qe-gate-export-v1", "receipt_digest": "sha256:...", "evaluation": {}}
+```
+
+`evaluation` is the complete original v1 or v2 receipt, including policy, report and any coverage
+snapshot. The receipt digest matches the immutable stored canonical receipt checksum. Export
+validation checks this checksum, policy/input digests, nested report digest and (for v2) coverage/
+combined input digests plus run/revision binding. It does **not** rerun rules or override the saved
+outcome. Markdown is a condensed decision review with actor/time, reasons, affected pairs, totals,
+provenance and original policy; JSON is the full snapshot. Repeated exports produce the same bytes.
+Content checks are not independent server signatures or proof of deployment approval.
+
+For automation, set `QE_ACCESS_TOKEN` through your protected credential environment and use:
+
+```bash
+# Use existing IDs from run/evaluation history; do not generate either UUID.
+uv run qe gate-report RUN_UUID EVALUATION_UUID --api-url http://127.0.0.1:58101
+uv run qe gate-report RUN_UUID EVALUATION_UUID --api-url http://127.0.0.1:58101 \
+  --format markdown --output gate-decision.md
+```
+
+The default API origin is 8001; the separate Docker demo uses 58101. The CLI accepts HTTPS or
+loopback HTTP, rejects credential-bearing/path origins, refuses redirects, bounds JSON responses
+to 20 MB and verifies requested run/evaluation identities and content digests. Tokens are never
+command arguments or error bodies. Output defaults to stdout; `--output` creates a private 0600
+file and refuses existing files/symlinks. Exports contain authorized context, observations and
+actor identities: share them as private project records. No public artifact URL, new permission,
+new history row, migration, evidence retrieval or retention change is introduced.
