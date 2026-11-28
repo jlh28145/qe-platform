@@ -23,6 +23,9 @@ def test_local_credentials_private_and_never_overwritten(tmp_path: Path) -> None
     assert not browser["directAccessGrantsEnabled"]
     assert not browser["serviceAccountsEnabled"]
     assert browser["attributes"]["pkce.code.challenge.method"] == "S256"
-    assert browser["redirectUris"] == ["http://127.0.0.1:8001/docs/oauth2-redirect"]
+    assert browser["redirectUris"] == [
+        "http://127.0.0.1:8001/docs/oauth2-redirect",
+        "http://127.0.0.1:8001/ui/callback",
+    ]
     assert not clients["qe-ci"]["standardFlowEnabled"]
     assert clients["qe-ci"]["serviceAccountsEnabled"]

@@ -15,11 +15,11 @@ source .local/identity/env.sh
 docker compose -f compose.yaml -f compose.identity.yaml --profile identity up -d --wait --wait-timeout 180
 uv run alembic upgrade head
 export QE_PUBLICATION_SOURCES="$(python3 -c 'import json,pathlib; print(json.dumps({"lumen-demo":{"source_id":"lumen-demo-definitions","repository":str(pathlib.Path.cwd().resolve()),"definitions_path":"examples"}}))')"
-uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
+uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 Generate identity fixtures once if not already present, following the identity setup guide.
-The API needs migration 0002 for readiness; no existing project rows are replaced. No publication
+The API needs the current migration head (0008; publication was introduced in 0002) for readiness; no existing project rows are replaced. No publication
 is made by migration or startup. Add the generated source JSON to your environment management
 if you want it to survive a new shell. Default source configuration is empty, so publishing
 without it returns 503 SOURCE_UNCONFIGURED. Repository relocation requires updating its path.
@@ -92,3 +92,38 @@ The backend image includes Git and uses locked Python dependencies. Mount only t
 source repository read-only, and supply its in-container absolute path in QE_PUBLICATION_SOURCES.
 Keep the database/provider network URLs appropriate for the container network; host loopback
 addresses inside a container refer to that container.
+
+## Publish from the CLI
+
+`qe publish-plan` uses the same authenticated API as Swagger. The operator must configure the
+project's server-side Git source first. The CLI does not upload your working tree, read the
+server database, or resolve a branch name. Only a full lowercase Git commit hash is accepted.
+Author/admin permission is required; viewer, executor and CI credentials cannot publish.
+
+Set `QE_ACCESS_TOKEN` through your local credential environment, then run:
+
+```bash
+# Generate once; retain this UUID with the exact project/plan/commit for retries.
+uv run python -c 'from uuid import uuid4; print(uuid4())'
+# Replace COMMIT and SUBMISSION_UUID with their actual values.
+uv run qe publish-plan lumen-demo smoke COMMIT \
+  --submission-id SUBMISSION_UUID --api-url http://127.0.0.1:8001
+```
+
+Success prints JSON containing `created`, `submission_id`, and `plan` (the complete verified
+publication receipt). `created=true` means HTTP 201; an existing publication returns HTTP 200 and
+`created=false`. Save the JSON if needed. This command never silently generates a new retry UUID.
+
+After a timeout, invalid response or connection loss, publication may already have committed.
+Retry the **identical project, plan, commit and submission UUID**. Never generate a new UUID merely
+because the response was lost. A conflict requires reviewing the original input; the CLI does not
+automatically retry or alter it. Error output omits response bodies and access tokens.
+
+The client accepts HTTPS origins or loopback HTTP, rejects embedded URL credentials/paths, and
+refuses redirects to avoid forwarding bearer credentials. Receipts are bounded to 10 MB and checked
+against the requested project/plan/commit, canonical snapshot and case revisions, selected count,
+and source-input digest. These checks establish content consistency, not independent server
+attestation. Existing publication authorization/idempotency rules remain unchanged.
+
+For human-readable execution output, use `qe run-report RUN_UUID --format markdown` after a run
+exists; publication output itself is machine-readable JSON.

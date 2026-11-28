@@ -1,0 +1,16 @@
+schema_version: 1
+kind: target_profile
+id: lumen-beacon
+version: 1
+configuration_schema:
+  type: object
+  additionalProperties: false
+  required: [firmware, board_revision, operating_mode]
+  properties:
+    firmware: {type: string, minLength: 1}
+    board_revision: {enum: [A, B, C]}
+    operating_mode: {enum: [bench, simulation]}
+example:
+  firmware: fictional-1.0.0
+  board_revision: A
+  operating_mode: simulation

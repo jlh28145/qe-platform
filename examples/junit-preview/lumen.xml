@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original synthetic report. No real product or employer results. -->
+<testsuites>
+  <testsuite name="Fictional Lumen notes" tests="3">
+    <testcase classname="synthetic.notes" name="renamed_save_draft" time="0.004200">
+      <properties><property name="qe.test_id" value="lumen-save-draft"/></properties>
+    </testcase>
+    <testcase classname="synthetic.future" name="unmapped_future_check">
+      <properties><property name="qe.test_id" value="future-demo-case"/></properties>
+      <failure message="Synthetic placeholder failed"/>
+    </testcase>
+    <testcase classname="synthetic.unidentified" name="lumen-save-draft">
+      <skipped message="Synthetic entry has no stable identity"/>
+    </testcase>
+  </testsuite>
+</testsuites>

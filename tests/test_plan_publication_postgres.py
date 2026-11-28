@@ -182,7 +182,7 @@ def test_concurrent_distinct_inputs_allocate_versions(
         "UPDATE publication_receipts SET input_digest=input_digest",
         "DELETE FROM publication_receipts",
         "TRUNCATE plan_versions CASCADE",
-        "TRUNCATE plan_items",
+        "TRUNCATE plan_items CASCADE",
         "TRUNCATE publication_receipts",
     ],
 )

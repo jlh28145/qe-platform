@@ -6,7 +6,7 @@ import yaml
 from pydantic import ValidationError
 
 from qe_platform.catalog.models import Case, Plan
-from qe_platform.contexts.models import EnvironmentProfile
+from qe_platform.contexts.models import EnvironmentProfile, TargetProfile
 
 
 class UniqueSafeLoader(yaml.SafeLoader):
@@ -32,6 +32,7 @@ class Catalog:
     cases: dict[str, Case] = field(default_factory=dict)
     plans: dict[str, Plan] = field(default_factory=dict)
     profiles: dict[str, EnvironmentProfile] = field(default_factory=dict)
+    target_profiles: dict[str, TargetProfile] = field(default_factory=dict)
 
 
 def validate_tree(root: Path) -> Catalog:
@@ -65,14 +66,17 @@ def validate_documents(documents: list[tuple[str, bytes]]) -> Catalog:
             if not isinstance(data, dict):
                 raise ValueError("expected one YAML mapping")
             kind = data.get("kind")
-            models: dict[str, type[Case] | type[Plan] | type[EnvironmentProfile]] = {
+            models: dict[
+                str, type[Case] | type[Plan] | type[EnvironmentProfile] | type[TargetProfile]
+            ] = {
                 "case": Case,
                 "plan": Plan,
                 "environment_profile": EnvironmentProfile,
+                "target_profile": TargetProfile,
             }
             model = models.get(kind) if isinstance(kind, str) else None
             if model is None:
-                raise ValueError("kind: expected case, plan or environment_profile")
+                raise ValueError("kind: expected case, plan, environment_profile or target_profile")
             definition = model.model_validate(data)
             key = (str(kind), definition.id)
             if key in seen:
@@ -85,8 +89,10 @@ def validate_documents(documents: list[tuple[str, bytes]]) -> Catalog:
             elif isinstance(definition, Plan):
                 catalog.plans[definition.id] = definition
                 plan_paths[definition.id] = path
-            else:
+            elif isinstance(definition, EnvironmentProfile):
                 catalog.profiles[definition.id] = definition
+            else:
+                catalog.target_profiles[definition.id] = definition
         except (
             ValueError,
             TypeError,
@@ -102,6 +108,18 @@ def validate_documents(documents: list[tuple[str, bytes]]) -> Catalog:
         for case_id in plan.case_ids:
             if case_id not in catalog.cases:
                 errors.append(f"{plan_paths[plan.id]}: case_ids: unknown case {case_id}")
+        if len(set(plan.include_labels)) != len(plan.include_labels):
+            errors.append(f"{plan_paths[plan.id]}: include_labels: duplicate label selection")
+        selected = set(plan.case_ids)
+        for label in plan.include_labels:
+            matches = {case.id for case in catalog.cases.values() if label in case.labels}
+            if not matches:
+                errors.append(
+                    f"{plan_paths[plan.id]}: include_labels: label {label} matches no cases"
+                )
+            selected.update(matches)
+        if plan.include_labels:
+            catalog.plans[plan.id] = plan.model_copy(update={"case_ids": sorted(selected)})
     if errors:
         raise ValueError("\n".join(errors))
     return catalog

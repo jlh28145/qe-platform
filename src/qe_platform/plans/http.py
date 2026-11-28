@@ -1,9 +1,8 @@
 from collections.abc import Callable, Iterator
 from typing import Annotated, Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy import create_engine
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -16,19 +15,6 @@ from qe_platform.plans.contracts import (
     PublishRequest,
 )
 from qe_platform.plans.service import Publisher
-
-
-def publication_error(request: Request, error: Exception) -> JSONResponse:
-    assert isinstance(error, PublicationError)
-    return JSONResponse(
-        status_code=error.status,
-        content={
-            "code": error.code,
-            "message": error.message,
-            "details": error.details,
-            "request_id": str(uuid4()),
-        },
-    )
 
 
 def plans_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:

@@ -10,3 +10,7 @@ __pycache__
 
 .env.*
 !.env.example
+node_modules
+web/test-results
+web/playwright-report
+src/qe_platform/web_assets
