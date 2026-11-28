@@ -33,6 +33,10 @@ try {
   await page.locator("#password").fill(credentials.users["demo-admin"]);
   await page.locator("#kc-login").click();
   await expect(page.locator("#summary-digest")).toContainText("Revision 4");
+  await expect(page.locator("#coverage-summary")).toContainText(
+    "2 case/scope pairs",
+  );
+  await expect(page.locator("#coverage-digest")).toContainText("sha256:");
   await page.screenshot({ path: resolve(output, "run-a-summary.png") });
   await page.waitForTimeout(1500);
   const original = page.locator("#gate-history > article").first();

@@ -6,8 +6,8 @@ The historical M0-only handoff is preserved; later user requests authorized cont
 
 ## Current delivery status
 
-Final release acceptance is being assembled. The final verification section below is updated only
-after the full suite, clean-checkout startup, actual recovery drill, recordings and hosted CI finish.
+The M0–M3/P0 engineering MVP is complete. Implementation, automated verification, recovery
+evidence and the consolidated handover are delivered on the feature branch.
 This report does not claim all P1 discovery ideas or production readiness are complete.
 
 ## Implementation summary
@@ -107,9 +107,32 @@ owner remains trusted. No proprietary employer code/data/documents were introduc
 
 ## Final verification and release artifacts
 
-Pending final measured evidence; no unrun check is marked passed here. The source commit, artifact
-checksums, wheel/sdist, source archive, current recordings and final CI evidence are recorded in the
-private delivery manifest referenced in the final handover response.
+The runtime code candidate is `42ef5ff621298444e3789fc6fb4cb91536dde7b0`.
+Its [hosted CI run](https://github.com/jlh28145/qe-platform/actions/runs/46155036427)
+passed all four jobs: checks, identity, container and docker-demo.
+
+| Check | Measured result |
+|---|---|
+| Full opt-in local suite | **355 passed**, 143.01 seconds; one upstream TestClient deprecation warning |
+| Browser acceptance | **13 Chromium scenarios**, including real PKCE sign-in, keyboard operator flow and mobile layout |
+| Static verification | Ruff lint/format, strict mypy (107 files), TypeScript and Prettier passed |
+| Build | Web assets, Python wheel/sdist and Docker image built successfully |
+| Compatibility | Original smoke digest remains `sha256:7a61c68130a13ec3d3045726c840e88c45fd1bd80f2d150ccca13bb6b5267205` |
+| Clean-checkout acceptance | Fresh locked Python/JS install, separate generated identity, migrations and Docker workflow passed on ports 58201/58280; disposable stack removed |
+| Recovery | Real dump restored into a new disposable database; all **17 public tables** have identical normalized contents; schema **0008** retained |
+| Demonstrations | Fresh reviewer and keyboard-only operator WebM recordings; screenshots and exported synthetic report |
+
+Local warm-request baseline (20 authenticated requests per endpoint, two cases, one target): summary
+median/p95 **40.98/91.86 ms**, coverage **37.44/49.39 ms**, original gate export **24.01/27.62 ms**.
+These are development-host measurements, not capacity or SLA claims. Docker Desktop rejected the
+initial `/tmp` bind mount; acceptance passed from a fresh checkout under its shared development path.
+
+The private delivery archive is `.local/releases/QE_Platform_MVP_2026-11-28.zip`, with a neighboring
+SHA-256 sidecar. It contains the tracked source archive, wheel/sdist, handover documentation, selected
+recordings/screenshots, normalized verification evidence and a per-file checksum manifest. The
+manifest records the final delivery commit separately from the verified runtime candidate.
+Generated identity credentials, environment files, browser storage and the actual database dump are
+excluded. The dump remains private recovery evidence outside the delivery archive.
 
 ## Known limitations and precise follow-up
 
