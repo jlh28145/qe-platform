@@ -14,7 +14,7 @@ class EvaluateGate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     expected_revision: Revision
     policy_id: str = "default-release"
-    policy_version: int = Field(default=1, ge=1, strict=True)
+    policy_version: int = Field(default=2, ge=1, strict=True)
 
 
 class GateCommon(BaseModel):

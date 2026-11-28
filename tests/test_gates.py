@@ -42,7 +42,7 @@ def test_gate_history_retains_fail_after_retest_and_has_no_execution_side_effect
     gates = GateService(publication_engine)
     before = reports.summary(UUID(run["run_id"]), EXECUTOR)
     _, initial = gates.evaluate(
-        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=0), REVIEWER
+        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=0, policy_version=1), REVIEWER
     )
     assert initial["outcome"] == "needs_review"
     assert reports.summary(UUID(run["run_id"]), EXECUTOR) == before
@@ -54,13 +54,13 @@ def test_gate_history_retains_fail_after_retest_and_has_no_execution_side_effect
         EXECUTOR,
     )
     key = uuid4()
-    request = EvaluateGate(expected_revision=1)
+    request = EvaluateGate(expected_revision=1, policy_version=1)
     _, failed = gates.evaluate(UUID(run["run_id"]), key, request, REVIEWER)
     assert failed["outcome"] == "fail"
     attempts.submit(UUID(run["run_id"]), uuid4(), attempt_input(run, 1), EXECUTOR)
     attempts.submit(UUID(run["run_id"]), uuid4(), attempt_input(run, 2, case=1), EXECUTOR)
     _, passed = gates.evaluate(
-        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=3), REVIEWER
+        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=3, policy_version=1), REVIEWER
     )
     assert passed["outcome"] == "pass" and passed["sequence"] == 3
     assert gates.read(UUID(run["run_id"]), UUID(failed["evaluation_id"]), REVIEWER) == failed
@@ -113,7 +113,7 @@ def test_unresolved_import_requires_review_even_if_later_clean_reports_arrive(
         UUID(run["run_id"]), uuid4(), attempt_input(run, 2), EXECUTOR
     )
     _, evaluation = GateService(publication_engine).evaluate(
-        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=3), REVIEWER
+        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=3, policy_version=1), REVIEWER
     )
     assert evaluation["outcome"] == "needs_review"
     assert (
@@ -131,17 +131,24 @@ def test_gate_permission_stale_conflicts_and_policy_version_pin(
     _, run = setup(publication_engine, repository, commit)
     service = GateService(publication_engine)
     key = uuid4()
-    request = EvaluateGate(expected_revision=0)
+    request = EvaluateGate(expected_revision=0, policy_version=1)
     for actor in [EXECUTOR, CI]:
         with pytest.raises(DomainError) as error:
             service.evaluate(UUID(run["run_id"]), key, request, actor)
         assert error.value.status == 403
     _, saved = service.evaluate(UUID(run["run_id"]), key, request, REVIEWER)
     with pytest.raises(DomainError) as error:
-        service.evaluate(UUID(run["run_id"]), key, EvaluateGate(expected_revision=1), REVIEWER)
+        service.evaluate(
+            UUID(run["run_id"]), key, EvaluateGate(expected_revision=1, policy_version=1), REVIEWER
+        )
     assert error.value.code == "IDEMPOTENCY_CONFLICT"
     with pytest.raises(DomainError) as error:
-        service.evaluate(UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=1), REVIEWER)
+        service.evaluate(
+            UUID(run["run_id"]),
+            uuid4(),
+            EvaluateGate(expected_revision=1, policy_version=1),
+            REVIEWER,
+        )
     assert error.value.code == "STALE_RUN"
     changed = default_policy()
     changed["requires_completed_run"] = True
@@ -164,7 +171,7 @@ def test_gate_concurrent_retry_is_one_evaluation(
     def submit(_: int) -> bool:
         barrier.wait(timeout=10)
         return service.evaluate(
-            UUID(run["run_id"]), key, EvaluateGate(expected_revision=0), REVIEWER
+            UUID(run["run_id"]), key, EvaluateGate(expected_revision=0, policy_version=1), REVIEWER
         )[0]
 
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -182,7 +189,7 @@ def test_gate_rows_are_immutable_and_downgrade_refuses_decision_loss(
     repository, commit = definition_repo
     _, run = setup(publication_engine, repository, commit)
     GateService(publication_engine).evaluate(
-        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=0), REVIEWER
+        UUID(run["run_id"]), uuid4(), EvaluateGate(expected_revision=0, policy_version=1), REVIEWER
     )
     for table in ["gate_policies", "gate_evaluations"]:
         for sql in [
@@ -226,6 +233,7 @@ def test_gate_http_contract_and_authorization(
         return actor
 
     app = FastAPI()
+    app.state.database_engine = publication_engine
     app.add_exception_handler(DomainError, domain_error)
     app.include_router(gates_router(authenticate))
     path = f"/api/v1/runs/{run['run_id']}/gate-evaluations"
@@ -286,7 +294,7 @@ def test_execution_racing_evaluation_never_stores_a_mixed_revision(
         barrier.wait(timeout=10)
         try:
             return GateService(publication_engine).evaluate(
-                run_id, uuid4(), EvaluateGate(expected_revision=0), REVIEWER
+                run_id, uuid4(), EvaluateGate(expected_revision=0, policy_version=1), REVIEWER
             )[1]
         except DomainError as error:
             assert error.code == "STALE_RUN"

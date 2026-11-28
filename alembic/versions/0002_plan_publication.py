@@ -156,7 +156,11 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Deliberately destructive migration rollback: back up history first.
+    op.execute("""DO $$ BEGIN IF EXISTS (SELECT 1 FROM plan_versions)
+        OR EXISTS (SELECT 1 FROM plan_items)
+        OR EXISTS (SELECT 1 FROM publication_receipts)
+        THEN RAISE EXCEPTION 'publication history prevents downgrade; use a forward fix';
+        END IF; END $$""")
     op.drop_table("publication_receipts")
     op.drop_table("plan_items")
     op.drop_table("plan_versions")

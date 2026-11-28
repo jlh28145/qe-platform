@@ -200,6 +200,5 @@ class RunService:
             if row is None:
                 raise DomainError(404, "RUN_NOT_FOUND", "Run does not exist")
             run, project = row
-            if identity.for_project(project) is None:
-                raise DomainError(403, "PERMISSION_DENIED", "Project access denied")
+            require(identity.for_project(project), "read", project)
             return run_view(session, run, project, at_revision)

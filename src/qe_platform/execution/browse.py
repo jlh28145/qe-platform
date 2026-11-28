@@ -20,8 +20,7 @@ from qe_platform.plans.models import PlanVersion
 
 
 def project_access(session: Session, slug: str, identity: VerifiedIdentity) -> Project:
-    if identity.for_project(slug) is None:
-        raise DomainError(403, "PERMISSION_DENIED", "Project access denied")
+    require(identity.for_project(slug), "read", slug)
     project = session.scalar(select(Project).where(Project.slug == slug))
     if project is None:
         raise DomainError(404, "PROJECT_NOT_FOUND", "Project does not exist")

@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import Engine, func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 from test_plan_publication_postgres import (
     AUTHOR,
@@ -580,17 +580,13 @@ def test_run_migration_rollback_preserves_published_plans(
     service, plan, target = prepare(publication_engine, repository, commit)
     before = publisher.read_version(UUID(plan), author_identity())
     service.create(run_input(plan, target), AUTHOR)
-    with publication_engine.begin() as connection:
-        config = Config("alembic.ini")
-        config.attributes["connection"] = connection
-        command.downgrade(config, "0002")
+    with pytest.raises(DBAPIError, match="run/context history prevents downgrade"):
+        with publication_engine.begin() as connection:
+            config = Config("alembic.ini")
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0002")
     assert publisher.read_version(UUID(plan), author_identity()) == before
-    with publication_engine.begin() as connection:
-        config.attributes["connection"] = connection
-        command.upgrade(config, "head")
-        command.check(config)
-    assert publisher.read_version(UUID(plan), author_identity()) == before
-    assert run_counts(publication_engine) == (0, 0, 0, 0, 0)
+    assert run_counts(publication_engine) == (1, 1, 1, 1, 2)
 
 
 def test_context_reads_preserve_json_number_types(

@@ -68,5 +68,14 @@ def test_real_scoped_ci_ingests_but_cannot_submit_manual_results(
             headers={**headers, "Content-Type": "application/json"},
         )
         assert manual.status_code == 403
-        state = client.get(path, headers=headers).json()
-        assert state["revision"] == 2 and state["cases"][1]["status"] == "passed"
+        for forbidden in [
+            path,
+            path + "/summary",
+            path + "/attempts",
+            path + "/coverage",
+            path + "/gate-evaluations",
+            "/api/v1/plans/" + run["plan_version_id"],
+        ]:
+            assert client.get(forbidden, headers=headers).status_code == 403
+        own = client.get(path + "/imports/" + receipt["import_id"], headers=headers)
+        assert own.status_code == 200 and own.json() == receipt

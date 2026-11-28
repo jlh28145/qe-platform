@@ -33,7 +33,7 @@ class ImportService:
 
     def authorize(self, run_id: UUID, identity: VerifiedIdentity) -> None:
         with Session(self.engine) as session:
-            _, project = execution_run(session, run_id, identity, False)
+            _, project = execution_run(session, run_id, identity, False, read=False)
             principal = identity.for_project(project)
             assert principal is not None
             require(principal, "ingest", project)
@@ -50,7 +50,7 @@ class ImportService:
         with Session(self.engine) as session, session.begin():
             session.execute(text("SET LOCAL lock_timeout = '10s'"))
             session.execute(text("SET LOCAL statement_timeout = '15s'"))
-            run, project = execution_run(session, run_id, identity, True)
+            run, project = execution_run(session, run_id, identity, True, read=False)
             principal = identity.for_project(project)
             assert principal is not None
             require(principal, "ingest", project)
@@ -254,10 +254,21 @@ class ImportService:
 
     def read(self, run_id: UUID, import_id: UUID, identity: VerifiedIdentity) -> dict[str, Any]:
         with Session(self.engine) as session:
-            execution_run(session, run_id, identity, False)
+            _, project = execution_run(session, run_id, identity, False, read=False)
+            principal = identity.for_project(project)
+            require(principal, "ingest" if identity.kind == "ci" else "read", project)
             row = session.get(ImportReceipt, import_id)
             if row is None or row.run_id != run_id:
                 raise DomainError(404, "IMPORT_NOT_FOUND", "Import receipt does not exist in run")
+            if identity.kind == "ci" and not (
+                row.receipt_payload["actor"]["subject"] == identity.subject
+                and row.receipt_payload["actor"]["issuer"] == identity.issuer
+                and row.receipt_payload["client_id"] == identity.client_id
+                and row.receipt_payload["actor_kind"] == "ci"
+            ):
+                raise DomainError(
+                    403, "PERMISSION_DENIED", "CI may read only its own import receipts"
+                )
             return receipt_view(row)
 
     def history(
@@ -266,7 +277,12 @@ class ImportService:
         if after < 0 or not 1 <= limit <= 100:
             raise DomainError(422, "INVALID_PAGE", "Invalid import pagination")
         with Session(self.engine) as session:
-            execution_run(session, run_id, identity, False)
+            _, project = execution_run(session, run_id, identity, False, read=False)
+            require(
+                identity.for_project(project),
+                "ingest" if identity.kind == "ci" else "read",
+                project,
+            )
             # Summaries never transfer raw report bytes or complete entry lists.
             query = (
                 select(
@@ -288,6 +304,13 @@ class ImportService:
                 .order_by(ImportReceipt.revision)
                 .limit(limit + 1)
             )
+            if identity.kind == "ci":
+                query = query.where(
+                    ImportReceipt.receipt_payload["actor"]["subject"].astext == identity.subject,
+                    ImportReceipt.receipt_payload["actor"]["issuer"].astext == identity.issuer,
+                    ImportReceipt.receipt_payload["client_id"].astext == identity.client_id,
+                    ImportReceipt.receipt_payload["actor_kind"].astext == "ci",
+                )
             rows = list(session.execute(query).mappings())
             return {
                 "items": [dict(row) for row in rows[:limit]],

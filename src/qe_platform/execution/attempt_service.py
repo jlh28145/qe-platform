@@ -16,7 +16,6 @@ from qe_platform.execution.projection import (
     attempt_view,
     closure_view,
     event_state,
-    latest_attempts,
 )
 from qe_platform.execution.writes import persist_attempt
 from qe_platform.identity.tokens import VerifiedIdentity
@@ -24,7 +23,7 @@ from qe_platform.plans.models import PlanItem
 
 
 def execution_run(
-    session: Session, run_id: UUID, identity: VerifiedIdentity, lock: bool
+    session: Session, run_id: UUID, identity: VerifiedIdentity, lock: bool, *, read: bool = True
 ) -> tuple[Run, str]:
     query = (
         select(Run, Project.slug)
@@ -39,6 +38,8 @@ def execution_run(
     run, project = row
     if identity.for_project(project) is None:
         raise DomainError(403, "PERMISSION_DENIED", "Project access denied")
+    if read:
+        require(identity.for_project(project), "read", project)
     return run, project
 
 
@@ -71,7 +72,7 @@ class AttemptService:
         with Session(self.engine) as session, session.begin():
             session.execute(text("SET LOCAL lock_timeout = '10s'"))
             session.execute(text("SET LOCAL statement_timeout = '15s'"))
-            run, project = execution_run(session, run_id, identity, True)
+            run, project = execution_run(session, run_id, identity, True, read=False)
             principal = identity.for_project(project)
             assert principal is not None
             require(principal, "execute" if kind == "attempt" else "close_run", project)
@@ -156,16 +157,26 @@ class AttemptService:
                         422, "INVALID_RUN_TARGET", "Target does not belong to this run"
                     )
             elif kind == "completed":
-                count = len(
-                    list(session.scalars(select(RunCase.id).where(RunCase.run_id == run_id)))
-                )
-                remaining = count - len(latest_attempts(session, run_id))
-                if remaining:
+                # Every selected case is applicable to each frozen target (or one
+                # null-target scope for software-only runs); retests do not add coverage.
+                missing: int = session.execute(
+                    text("""
+                    SELECT count(*) FROM run_cases c
+                    LEFT JOIN run_targets t ON t.run_id = c.run_id
+                    WHERE c.run_id = :run_id AND NOT EXISTS (
+                        SELECT 1 FROM execution_attempts a
+                        WHERE a.run_id = c.run_id AND a.run_case_id = c.id
+                        AND a.run_target_id IS NOT DISTINCT FROM t.id
+                    )
+                """),
+                    {"run_id": run_id},
+                ).scalar_one()
+                if missing:
                     raise DomainError(
                         409,
                         "RUN_INCOMPLETE",
-                        "Record an outcome for every selected case",
-                        {"remaining_cases": remaining, "current_revision": revision},
+                        "Record an outcome for every selected case/target pair",
+                        {"remaining_pairs": missing, "current_revision": revision},
                     )
             event = RunEvent(
                 run_id=run_id,

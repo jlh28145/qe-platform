@@ -120,6 +120,7 @@ def test_comparison_export_http_headers_and_access(
         return actor
 
     api = FastAPI()
+    api.state.database_engine = publication_engine
     api.add_exception_handler(DomainError, domain_error)
     api.include_router(runs_router(authenticate))
     params = {

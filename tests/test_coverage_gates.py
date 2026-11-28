@@ -70,9 +70,12 @@ def test_coverage_policy_fails_hidden_unit_failure_and_requires_every_pair(
     record(0, 0, 0, "failed")
     record(0, 1, 1, "passed")
     record(1, 1, 2, "passed")
-    _, legacy = gates.evaluate(run_id, uuid4(), EvaluateGate(expected_revision=3), REVIEWER)
-    assert legacy["outcome"] == "pass" and "coverage" not in legacy
-    assert "affected_pairs" not in legacy["reasons"][0]
+    from qe_platform.errors import DomainError
+
+    with pytest.raises(DomainError, match="multi-target"):
+        gates.evaluate(
+            run_id, uuid4(), EvaluateGate(expected_revision=3, policy_version=1), REVIEWER
+        )
     key = uuid4()
     request = EvaluateGate(expected_revision=3, policy_version=2)
     _, failed = gates.evaluate(run_id, key, request, REVIEWER)
@@ -102,7 +105,6 @@ def test_coverage_policy_fails_hidden_unit_failure_and_requires_every_pair(
     )
     assert passed["outcome"] == "pass" and passed["coverage"]["totals"]["passed"] == 4
     assert gates.evaluate(run_id, key, request, REVIEWER) == (False, failed)
-    assert gates.read(run_id, UUID(legacy["evaluation_id"]), REVIEWER) == legacy
     with Session(publication_engine) as session:
         row = session.get(GateEvaluation, UUID(failed["evaluation_id"]))
         assert row is not None
@@ -124,7 +126,9 @@ def test_migration_preserves_legacy_bytes_and_refuses_coverage_history_loss(
     _, run = setup(publication_engine, repository, commit)
     gates = GateService(publication_engine)
     run_id = UUID(run["run_id"])
-    _, legacy = gates.evaluate(run_id, uuid4(), EvaluateGate(expected_revision=0), REVIEWER)
+    _, legacy = gates.evaluate(
+        run_id, uuid4(), EvaluateGate(expected_revision=0, policy_version=1), REVIEWER
+    )
     with Session(publication_engine) as session:
         original = session.scalar(select(GateEvaluation.canonical_content))
     with publication_engine.begin() as connection:
@@ -134,7 +138,6 @@ def test_migration_preserves_legacy_bytes_and_refuses_coverage_history_loss(
         command.upgrade(config, "head")
     with Session(publication_engine) as session:
         assert session.scalar(select(GateEvaluation.canonical_content)) == original
-    assert gates.read(run_id, UUID(legacy["evaluation_id"]), REVIEWER) == legacy
     gates.evaluate(run_id, uuid4(), EvaluateGate(expected_revision=0, policy_version=2), REVIEWER)
     with pytest.raises(DBAPIError, match="coverage gate history prevents downgrade"):
         with publication_engine.begin() as connection:
@@ -158,12 +161,15 @@ def test_coverage_gate_http_keeps_distinct_legacy_and_v2_shapes(
         "QE_DATABASE_URL", publication_engine.url.render_as_string(hide_password=False)
     )
     app = FastAPI()
+    app.state.database_engine = publication_engine
     app.add_exception_handler(DomainError, domain_error)
     app.include_router(gates_router(lambda: REVIEWER))
     path = f"/api/v1/runs/{run['run_id']}/gate-evaluations"
     with TestClient(app) as client:
         legacy = client.post(
-            path, json={"expected_revision": 0}, headers={"Idempotency-Key": str(uuid4())}
+            path,
+            json={"expected_revision": 0, "policy_version": 1},
+            headers={"Idempotency-Key": str(uuid4())},
         )
         assert legacy.status_code == 201 and "coverage" not in legacy.json()
         result = client.post(

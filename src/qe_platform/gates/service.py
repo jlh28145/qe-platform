@@ -33,10 +33,19 @@ class GateService:
         with Session(self.engine) as session, session.begin():
             session.execute(text("SET LOCAL lock_timeout = '10s'"))
             session.execute(text("SET LOCAL statement_timeout = '15s'"))
-            _, project = execution_run(session, run_id, identity, True)
+            run, project = execution_run(session, run_id, identity, True, read=False)
             principal = identity.for_project(project)
             assert principal is not None
             require(principal, "evaluate_gate", project)
+            old = session.scalar(
+                select(GateEvaluation).where(
+                    GateEvaluation.run_id == run_id, GateEvaluation.submission_id == key
+                )
+            )
+            # Omitted policy on a retry of a historical v1 request retains the
+            # original resolved default. Explicitly changing policy still conflicts.
+            if old is not None and "policy_version" not in request.model_fields_set:
+                request = request.model_copy(update={"policy_version": old.policy_version})
             fingerprint = digest(
                 context_bytes(
                     {
@@ -51,17 +60,18 @@ class GateService:
                     }
                 )
             )
-            old = session.scalar(
-                select(GateEvaluation).where(
-                    GateEvaluation.run_id == run_id, GateEvaluation.submission_id == key
-                )
-            )
             if old is not None:
                 if old.request_digest != fingerprint:
                     raise DomainError(
                         409, "IDEMPOTENCY_CONFLICT", "Evaluation key has different input or actor"
                     )
                 return False, gate_view(old)
+            if request.policy_version == 1 and run.target_count > 1:
+                raise DomainError(
+                    422,
+                    "LEGACY_POLICY_MULTI_TARGET",
+                    "Legacy policy cannot evaluate a multi-target run; select policy 2",
+                )
             revision, _, _ = event_state(session, run_id)
             if revision != request.expected_revision:
                 raise DomainError(

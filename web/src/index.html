@@ -308,7 +308,9 @@
             <label for="gate-policy">Policy</label>
             <select id="gate-policy">
               <option value="1">Version 1 · across-target case outcomes</option>
-              <option value="2">Version 2 · every case/target pair</option>
+              <option value="2" selected>
+                Version 2 · every case/target pair
+              </option>
             </select>
             <button id="evaluate-gate" type="button" hidden>
               Record gate evaluation
@@ -333,8 +335,8 @@
         <section class="card" id="closure-panel">
           <h2>Close this run</h2>
           <p class="muted">
-            Completion means every case has an outcome. It does not mean every
-            case passed.
+            Completion means every selected case/target pair has an outcome. It
+            does not mean every case passed.
           </p>
           <label for="close-reason"
             >Closure reason

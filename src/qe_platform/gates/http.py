@@ -3,10 +3,10 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from qe_platform.db import Settings
+from qe_platform.db import pooled_engine
 from qe_platform.errors import DomainError
 from qe_platform.gates.contracts import EvaluateGate, GatePage, GateView
 from qe_platform.gates.exports import gate_export, gate_json, gate_markdown
@@ -20,20 +20,15 @@ def gates_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
         prefix="/api/v1/runs", tags=["gate evaluations"], route_class=SafeValidationRoute
     )
 
-    def engine_dependency() -> Iterator[Engine]:
-        engine = create_engine(
-            Settings().database_url,
-            connect_args={"connect_timeout": 3},
-            isolation_level="READ COMMITTED",
-        )
+    def engine_dependency(
+        engine: Annotated[Engine, Depends(pooled_engine)],
+    ) -> Iterator[Engine]:
         try:
             yield engine
         except SQLAlchemyError as exc:
             raise DomainError(
                 503, "GATE_STORE_UNAVAILABLE", "Gate store could not complete request"
             ) from exc
-        finally:
-            engine.dispose()
 
     @router.post(
         "/{run_id}/gate-evaluations",

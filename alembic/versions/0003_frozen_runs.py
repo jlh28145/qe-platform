@@ -196,7 +196,8 @@ BEGIN
         AND e.definitions_path = run_record.definitions_path
         AND e.captured_subject = run_record.created_subject
         AND e.captured_issuer = run_record.created_issuer
-    ) OR EXISTS (
+    )
+        OR EXISTS (
         SELECT 1 FROM run_targets rt JOIN target_snapshots s ON s.id = rt.target_snapshot_id
         WHERE rt.run_id = run_id_value AND
         (s.source_id <> run_record.source_id OR s.source_commit <> run_record.source_commit
@@ -308,7 +309,14 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Destructive only for this increment's run/context data. Back up history first.
+    op.execute("""DO $$ BEGIN IF EXISTS (SELECT 1 FROM test_runs)
+        OR EXISTS (SELECT 1 FROM run_cases)
+        OR EXISTS (SELECT 1 FROM run_targets)
+        OR EXISTS (SELECT 1 FROM environment_snapshots)
+        OR EXISTS (SELECT 1 FROM target_snapshots)
+        OR EXISTS (SELECT 1 FROM test_targets)
+        THEN RAISE EXCEPTION 'run/context history prevents downgrade; use a forward fix';
+        END IF; END $$""")
     for table in (
         "run_cases",
         "run_targets",

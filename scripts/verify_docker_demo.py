@@ -221,10 +221,10 @@ def verify(directory: Path) -> None:
         assert coverage_gate["outcome"] == "pass"
         assert coverage_gate["coverage"]["totals"]["passed"] == 2
         assert coverage_gate["algorithm"] == "qe-gate-evaluation-v2"
-        exported_legacy = fetch_gate(
+        exported_first = fetch_gate(
             origin, UUID(a["run_id"]), UUID(failed["evaluation_id"]), tokens["author"]
         )
-        assert exported_legacy["evaluation"] == failed
+        assert exported_first["evaluation"] == failed
         exported_coverage = fetch_gate(
             origin, UUID(a["run_id"]), UUID(coverage_gate["evaluation_id"]), tokens["author"]
         )

@@ -3,10 +3,10 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy import create_engine
+from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from qe_platform.db import Settings
+from qe_platform.db import pooled_engine
 from qe_platform.identity.tokens import VerifiedIdentity
 from qe_platform.plans.contracts import (
     PublicationError,
@@ -21,12 +21,7 @@ def plans_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
     router = APIRouter(prefix="/api/v1/plans", tags=["plans"])
     settings = PublicationSettings()
 
-    def publisher() -> Iterator[Publisher]:
-        engine = create_engine(
-            Settings().database_url,
-            connect_args={"connect_timeout": 3},
-            isolation_level="READ COMMITTED",
-        )
+    def publisher(engine: Annotated[Engine, Depends(pooled_engine)]) -> Iterator[Publisher]:
         try:
             yield Publisher(engine, settings)
         except SQLAlchemyError as exc:
@@ -35,8 +30,6 @@ def plans_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
                 "PUBLICATION_STORE_UNAVAILABLE",
                 "Publication store could not complete the request",
             ) from exc
-        finally:
-            engine.dispose()
 
     @router.post(
         "/publish",

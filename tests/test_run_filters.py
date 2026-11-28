@@ -151,6 +151,7 @@ def test_filter_http_validation_and_project_access(
         return actor
 
     app = FastAPI()
+    app.state.database_engine = publication_engine
     app.add_exception_handler(DomainError, domain_error)
     app.include_router(runs_router(authenticate))
     path = "/api/v1/projects/lumen-demo/runs"

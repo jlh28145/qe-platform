@@ -451,9 +451,11 @@ test("reviewer can inspect unresolved entries from a real scoped CI import", asy
   expect(tokenResponse.ok()).toBe(true);
   const token = (await tokenResponse.json()).access_token;
   const authorization = { Authorization: `Bearer ${token}` };
-  const state = await request
-    .get(`${base}/api/v1/runs/${runId}`, { headers: authorization })
-    .then((r) => r.json());
+  const denied = await request.get(`${base}/api/v1/runs/${runId}`, {
+    headers: authorization,
+  });
+  expect(denied.status()).toBe(403);
+  // The CI producer receives assigned run/target IDs out of band, not project browsing rights.
   const imported = await request.post(
     `${base}/api/v1/runs/${runId}/imports/junit`,
     {
@@ -461,7 +463,7 @@ test("reviewer can inspect unresolved entries from a real scoped CI import", asy
         framework: "pytest",
         artifact_id: "SYNTHETIC-BROWSER-CI-1",
         expected_revision: "0",
-        run_target_id: state.targets[0].run_target_id,
+        run_target_id: process.env.QE_BROWSER_IMPORT_TARGET,
       },
       headers: {
         ...authorization,
@@ -567,7 +569,7 @@ test("gate evaluations preserve a failure after later passing attempts", async (
   const exportedGate = JSON.parse(readFileSync(await gateFile.path(), "utf8"));
   expect(exportedGate.evaluation.outcome).toBe("fail");
   expect(exportedGate.evaluation.run_revision).toBe(2);
-  expect(exportedGate.evaluation.algorithm).toBe("qe-gate-evaluation-v1");
+  expect(exportedGate.evaluation.algorithm).toBe("qe-gate-evaluation-v2");
   expect(gateFile.suggestedFilename()).toBe(
     `qe-gate-${exportedGate.evaluation.evaluation_id}.json`,
   );

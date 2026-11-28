@@ -22,8 +22,8 @@ from qe_platform.identity.policy import Action, Principal, allowed
 from qe_platform.plans.models import PlanVersion
 
 
-def require(principal: Principal, action: Action, project: str) -> None:
-    if not principal.issuer or not allowed(principal, action, project):
+def require(principal: Principal | None, action: Action, project: str) -> None:
+    if principal is None or not principal.issuer or not allowed(principal, action, project):
         raise DomainError(403, "PERMISSION_DENIED", "Project permission denied")
 
 

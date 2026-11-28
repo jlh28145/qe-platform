@@ -7,7 +7,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import Engine, func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 from test_frozen_runs_postgres import prepare, run_input
 from test_plan_publication_postgres import AUTHOR, author_identity
@@ -98,7 +98,7 @@ def test_retests_preserve_history_and_client_time_does_not_order(
             author_identity(),
         )
     assert incomplete.value.code == "RUN_INCOMPLETE"
-    assert incomplete.value.details == {"remaining_cases": 1, "current_revision": 2}
+    assert incomplete.value.details == {"remaining_pairs": 1, "current_revision": 2}
     assert service.submit(UUID(run["run_id"]), key, first_request, EXECUTOR) == (False, first)
     page = service.history(UUID(run["run_id"]), author_identity(), 0, 1)
     assert page["items"] == [first] and page["next_after_revision"] == 1
@@ -432,7 +432,7 @@ def test_database_lifecycle_and_late_insert_guards(
 ) -> None:
     repository, commit = definition_repo
     _, run = setup(publication_engine, repository, commit, device=False)
-    with pytest.raises(IntegrityError, match="unrecorded cases"):
+    with pytest.raises(IntegrityError, match="unrecorded case"):
         with Session(publication_engine) as session, session.begin():
             session.add(raw_event(run, CloseRun(expected_revision=0), kind="completed"))
     service = AttemptService(publication_engine)
@@ -522,14 +522,10 @@ def test_attempt_migration_rollback_preserves_frozen_baselines(
         CloseRun(expected_revision=1, reason="Synthetic rollback fixture"),
         author_identity(),
     )
-    with publication_engine.begin() as connection:
-        config = Config("alembic.ini")
-        config.attributes["connection"] = connection
-        command.downgrade(config, "0003")
-        assert connection.scalar(text("SELECT count(*) FROM test_runs")) == 1
-        assert connection.scalar(text("SELECT count(*) FROM run_cases")) == 2
-        assert connection.scalar(text("SELECT count(*) FROM run_targets")) == 1
-        command.upgrade(config, "head")
-        command.check(config)
-    assert totals(publication_engine) == (0, 0)
-    assert runs.read(UUID(before["run_id"]), author_identity()) == before
+    with pytest.raises(DBAPIError, match="execution history prevents downgrade"):
+        with publication_engine.begin() as connection:
+            config = Config("alembic.ini")
+            config.attributes["connection"] = connection
+            command.downgrade(config, "0003")
+    assert totals(publication_engine) == (2, 1)
+    assert runs.read(UUID(before["run_id"]), author_identity())["status"] == "cancelled"

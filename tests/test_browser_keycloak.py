@@ -107,6 +107,7 @@ def test_execution_browser(publication_engine: Engine, definition_repo: tuple[Pa
     environment["QE_BROWSER_ACCEPTANCE_A"] = acceptance_a["run_id"]
     environment["QE_BROWSER_ACCEPTANCE_B"] = acceptance_b["run_id"]
     environment["QE_BROWSER_IMPORT_RUN"] = ingestion_run["run_id"]
+    environment["QE_BROWSER_IMPORT_TARGET"] = ingestion_run["targets"][0]["run_target_id"]
     environment["QE_BROWSER_GATE_RUN"] = gate_run["run_id"]
     environment["QE_BROWSER_COVERAGE_RUN"] = coverage_run["run_id"]
     _, operator_run = runs.create(

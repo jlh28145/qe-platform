@@ -164,6 +164,7 @@ def test_gate_export_http_attachment_headers_and_project_access(
         return actor
 
     api = FastAPI()
+    api.state.database_engine = publication_engine
     api.add_exception_handler(DomainError, domain_error)
     api.include_router(gates_router(authenticate))
     path = f"/api/v1/runs/{run['run_id']}/gate-evaluations/{receipt['evaluation_id']}/report"

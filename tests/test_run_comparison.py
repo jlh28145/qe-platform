@@ -130,6 +130,7 @@ def test_comparison_http_requires_access_and_valid_revisions(
         return actor
 
     app = FastAPI()
+    app.state.database_engine = publication_engine
     app.add_exception_handler(DomainError, domain_error)
     app.include_router(runs_router(authenticate))
     params = {"left_run_id": run["run_id"], "right_run_id": run["run_id"]}

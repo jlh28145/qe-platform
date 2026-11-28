@@ -182,7 +182,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    # Destructive for execution/lifecycle history; frozen run baselines remain.
+    op.execute("""DO $$ BEGIN IF EXISTS (SELECT 1 FROM run_events)
+        OR EXISTS (SELECT 1 FROM execution_attempts)
+        THEN RAISE EXCEPTION 'execution history prevents downgrade; use a forward fix';
+        END IF; END $$""")
     op.drop_table("execution_attempts")
     op.drop_table("run_events")
     op.execute("DROP FUNCTION qe_check_execution_event()")

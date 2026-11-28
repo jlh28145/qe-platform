@@ -3,11 +3,11 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 
-from qe_platform.db import Settings
+from qe_platform.db import pooled_engine
 from qe_platform.errors import DomainError
 from qe_platform.http_errors import SafeValidationRoute
 from qe_platform.identity.tokens import VerifiedIdentity
@@ -21,20 +21,15 @@ def imports_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
         prefix="/api/v1/runs", tags=["JUnit imports"], route_class=SafeValidationRoute
     )
 
-    def engine_dependency() -> Iterator[Engine]:
-        engine = create_engine(
-            Settings().database_url,
-            connect_args={"connect_timeout": 3},
-            isolation_level="READ COMMITTED",
-        )
+    def engine_dependency(
+        engine: Annotated[Engine, Depends(pooled_engine)],
+    ) -> Iterator[Engine]:
         try:
             yield engine
         except SQLAlchemyError as exc:
             raise DomainError(
                 503, "IMPORT_STORE_UNAVAILABLE", "Import store could not complete request"
             ) from exc
-        finally:
-            engine.dispose()
 
     @router.post(
         "/{run_id}/imports/junit",

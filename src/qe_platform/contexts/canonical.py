@@ -22,20 +22,31 @@ def validate_values(value: Any, depth: int = 0) -> None:
     if isinstance(value, dict):
         for key, child in value.items():
             normalized = re.sub(r"[^a-z0-9]", "", str(key).casefold())
-            if normalized in {
-                "password",
-                "passwd",
-                "secret",
-                "clientsecret",
-                "token",
-                "accesstoken",
-                "refreshtoken",
-                "authorization",
-                "apikey",
-                "privatekey",
-                "credentials",
-            }:
-                raise ValueError("credential fields are forbidden in captured context")
+            if any(
+                word in normalized
+                for word in {
+                    "password",
+                    "passwd",
+                    "secret",
+                    "clientsecret",
+                    "token",
+                    "accesstoken",
+                    "refreshtoken",
+                    "authorization",
+                    "apikey",
+                    "privatekey",
+                    "credential",
+                    "pwd",
+                    "passphrase",
+                    "accesskey",
+                    "githubpat",
+                    "personalaccesstoken",
+                }
+            ):
+                raise ValueError(
+                    "credential-like fields are forbidden in captured context; "
+                    "best-effort key heuristic"
+                )
             validate_values(child, depth + 1)
     elif isinstance(value, list):
         for child in value:

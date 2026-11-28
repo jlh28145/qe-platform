@@ -3,12 +3,12 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from qe_platform.contexts.contracts import RegisterTarget, TargetList, TargetView
 from qe_platform.contexts.service import TargetService
-from qe_platform.db import Settings
+from qe_platform.db import pooled_engine
 from qe_platform.errors import DomainError
 from qe_platform.execution.attempt_contracts import (
     AttemptPage,
@@ -42,20 +42,15 @@ def runs_router(authenticate: Callable[..., VerifiedIdentity]) -> APIRouter:
     )
     sources = PublicationSettings()
 
-    def engine_dependency() -> Iterator[Engine]:
-        engine = create_engine(
-            Settings().database_url,
-            connect_args={"connect_timeout": 3},
-            isolation_level="READ COMMITTED",
-        )
+    def engine_dependency(
+        engine: Annotated[Engine, Depends(pooled_engine)],
+    ) -> Iterator[Engine]:
         try:
             yield engine
         except SQLAlchemyError as exc:
             raise DomainError(
                 503, "CONTEXT_STORE_UNAVAILABLE", "Context store could not complete request"
             ) from exc
-        finally:
-            engine.dispose()
 
     @router.get("/run-comparison", response_model=RunComparison)
     def compare_runs(

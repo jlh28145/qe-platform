@@ -23,7 +23,7 @@ def test_context_encoding_preserves_observed_text() -> None:
     "key", ["password", "API-Key", "Client_Secret", "accessToken", "Authorization"]
 )
 def test_context_rejects_credential_fields(key: str) -> None:
-    with pytest.raises(ValidationError, match="credential fields"):
+    with pytest.raises(ValidationError, match="credential"):
         EnvironmentInput(profile_id="demo", values={"nested": [{key: "synthetic-sensitive-value"}]})
 
 
