@@ -196,7 +196,7 @@ Open [the local workspace](http://127.0.0.1:8001/ui/) after building assets and 
 API. Sign in through the screen, open a run ID, confirm the frozen target, record outcomes
 and inspect preserved history. There are no OAuth client fields to fill in. Existing local
 identity fixtures need `uv run python scripts/configure_ui_identity.py` once while Keycloak
-is running; this callback is already configured in the current workspace.
+is running; fresh demo fixtures already include this callback; existing fixtures need the helper.
 See [setup and workflow](execution-ui.md) and
 [ADR-0013](../architecture/decisions/0013-manual-execution-web.md).
 

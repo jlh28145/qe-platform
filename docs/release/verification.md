@@ -11,6 +11,7 @@ npm ci --prefix web
 npm --prefix web run check
 npm --prefix web run format:check
 npm --prefix web run build
+uv run python scripts/check_documentation.py
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src tests scripts
@@ -44,3 +45,8 @@ enables both integrations together. Final measured results and run links are in 
 Coverage evidence is behavioral (unit/negative/integrity/concurrency/migration/browser), not an
 invented line-coverage percentage. The existing upstream Starlette/httpx TestClient deprecation
 warning is tracked as a maintenance limitation. No moderated external usability or load study was run.
+
+The documentation check validates local targets/heading anchors and the approved PNG hashes.
+Showcase-specific current results and diagram/media review are in [portfolio readiness](portfolio-readiness.md);
+the earlier completion report retains historical MVP evidence. External sites and Mermaid rendering
+are separate review checks, not implied by the local link checker.

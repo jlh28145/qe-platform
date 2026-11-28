@@ -4,7 +4,7 @@
 
 A passing result means little without knowing which instructions, build and device configuration produced it. QE Platform freezes that context, keeps every attempt, and preserves the inputs behind each release-gate decision—even after a retest passes.
 
-This personal, MIT-licensed project is an **engineering MVP**, built with AI-assisted implementation and maintainer review. All examples and showcase data are fictional. It is not a production service or an independently validated operator-usability study.
+This personal, MIT-licensed project is an **engineering MVP**, developed with AI assistance; independent review of this showcase PR is pending. All examples and showcase data are fictional. It is not a production service or an independently validated operator-usability study.
 
 ## See the workflow
 
