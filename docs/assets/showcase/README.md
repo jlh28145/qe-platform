@@ -3,7 +3,8 @@
 These PNGs are real Chromium captures of the local Docker app, not generated artwork or mockups.
 Capture tooling reads only freshly verified generated Lumen fixtures; all projects, targets, build
 labels and observations are fictional. Browser chrome, sign-in screens, credential files, tokens,
-storage state and traces are excluded. No text or outcomes are fabricated by editing the DOM.
+storage state and traces are excluded. Generated actor/run/target UUIDs are synthetic identifiers, not personal accounts or credentials.
+No text or outcomes are fabricated by editing the DOM.
 Page-section screenshots crop the surrounding page; no pixel redaction is needed for this dataset.
 
 | Image | Actual scenario |
