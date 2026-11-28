@@ -109,6 +109,10 @@ def test_execution_browser(publication_engine: Engine, definition_repo: tuple[Pa
     environment["QE_BROWSER_IMPORT_RUN"] = ingestion_run["run_id"]
     environment["QE_BROWSER_GATE_RUN"] = gate_run["run_id"]
     environment["QE_BROWSER_COVERAGE_RUN"] = coverage_run["run_id"]
+    _, operator_run = runs.create(
+        run_input(run["plan_version_id"], run["targets"][0]["target_id"]), AUTHOR
+    )
+    environment["QE_BROWSER_OPERATOR_RUN"] = operator_run["run_id"]
     environment["QE_BROWSER_REPOSITORY"] = str(repository)
     process = subprocess.Popen(
         [

@@ -18,7 +18,7 @@ def domain_error(request: Request, error: Exception) -> JSONResponse:
             "code": error.code,
             "message": error.message,
             "details": error.details,
-            "request_id": str(uuid4()),
+            "request_id": request.scope.get("qe_request_id", str(uuid4())),
         },
     )
 
@@ -42,7 +42,7 @@ class SafeValidationRoute(APIRoute):
                             {"field": ".".join(map(str, item["loc"])), "message": item["msg"]}
                             for item in error.errors()[:20]
                         ],
-                        "request_id": str(uuid4()),
+                        "request_id": request.scope.get("qe_request_id", str(uuid4())),
                     },
                 )
 

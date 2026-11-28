@@ -22,7 +22,7 @@ curl --fail http://127.0.0.1:58080/realms/qe-local/.well-known/openid-configurat
 # Load the existing database settings; do not overwrite .env.
 set -a; source .env; set +a
 source .local/identity/env.sh
-uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
+uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 Stop an older API process with Ctrl+C before starting the newly configured one. Restart is

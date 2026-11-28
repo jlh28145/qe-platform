@@ -108,6 +108,18 @@ def validate_documents(documents: list[tuple[str, bytes]]) -> Catalog:
         for case_id in plan.case_ids:
             if case_id not in catalog.cases:
                 errors.append(f"{plan_paths[plan.id]}: case_ids: unknown case {case_id}")
+        if len(set(plan.include_labels)) != len(plan.include_labels):
+            errors.append(f"{plan_paths[plan.id]}: include_labels: duplicate label selection")
+        selected = set(plan.case_ids)
+        for label in plan.include_labels:
+            matches = {case.id for case in catalog.cases.values() if label in case.labels}
+            if not matches:
+                errors.append(
+                    f"{plan_paths[plan.id]}: include_labels: label {label} matches no cases"
+                )
+            selected.update(matches)
+        if plan.include_labels:
+            catalog.plans[plan.id] = plan.model_copy(update={"case_ids": sorted(selected)})
     if errors:
         raise ValueError("\n".join(errors))
     return catalog

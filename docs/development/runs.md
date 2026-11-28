@@ -25,7 +25,7 @@ source .local/identity/env.sh
 source .local/run-demo/env.sh
 docker compose -f compose.yaml -f compose.identity.yaml --profile identity up -d --wait --wait-timeout 180
 uv run alembic upgrade head
-uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
+uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 Readiness requires the current migration head (0008). Migration 0003 adds run/context tables and retains existing

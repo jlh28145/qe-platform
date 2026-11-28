@@ -15,7 +15,7 @@ uv run alembic upgrade head
 GET /ready must return 200 with the current migration head (0008). If restarting the API, use:
 
 ```bash
-uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
+uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 ## Select the actual run and case

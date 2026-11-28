@@ -94,6 +94,10 @@ node record-demo.mjs
 cd ..
 ```
 
+For an explicit keyboard-only technician write demonstration, first run the verifier for a fresh
+operator run, then `node record-operator-demo.mjs` from web/. It records one blocked attempt in
+that dedicated run; see [operator acceptance](../release/demo-acceptance.md).
+
 The read-only Chromium tour signs in as demo-admin, inspects the retained failure and later pass,
 downloads Markdown, and opens the independent Run B. WebM recording, screenshots and report are
 saved privately under `.local/docker-demo/recording/`. They are ignored by Git. Review artifacts

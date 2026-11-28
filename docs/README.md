@@ -4,6 +4,10 @@ Personal, independently developed open-source portfolio project. The architectur
 
 For the current runnable demonstration, start with the [isolated Docker demo](development/docker-demo.md).
 
+Current delivery status: [completion report](release/completion-report.md),
+[requirement matrix](release/requirements-traceability.md), [CLI/API reference](reference/api-and-cli.md),
+[sequence diagrams](release/sequence-diagrams.md), [lessons](release/lessons-and-non-goals.md).
+
 ## Start here
 
 1. [`architecture/review-decisions.md`](architecture/review-decisions.md) — What we decided in Architecture Review #1.

@@ -1,7 +1,7 @@
 # QE Platform — Quality Engineering Management
 
 Independent, original Quality Engineering Management Platform for small teams. Python 3.12+,
-FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. This is a development foundation;
+FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. The M0–M3 engineering MVP is implemented;
 immutable publication, frozen runs, manual attempt APIs and run closure are implemented.
 The execution workspace supports guided runs, evidence references and authenticated JUnit imports.
 Immutable release-gate evaluations are available; evidence uploads/alignment remain subsequent increments.
@@ -16,6 +16,14 @@ unexecuted cases visible independently.
 [Gate policy version 2](docs/development/gate-evaluations.md#explicit-coverage-aware-policy-version-2)
 can explicitly require every pair; historical version-1 decisions remain unchanged.
 Original gate receipts download as JSON/Markdown or through `qe gate-report`.
+
+## Delivery and handover
+
+Start with the [completion report](docs/release/completion-report.md),
+[requirement evidence](docs/release/requirements-traceability.md),
+[API/CLI reference](docs/reference/api-and-cli.md), [operational recovery](docs/release/operations.md)
+and [security boundaries](docs/release/security-and-threats.md). This is a local-team MVP, not a
+production certification or a claim that the entire P1 roadmap/field-usability study is complete.
 
 ## Portfolio demo
 
@@ -41,7 +49,7 @@ docker compose up -d --wait &&
 uv run alembic upgrade head &&
 uv run qe validate examples &&
 uv run qe hash-plan examples smoke &&
-uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
+uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 `GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
@@ -86,6 +94,7 @@ uv run alembic upgrade head
 Backup and restore (protect dumps as sensitive data; do not commit them):
 
 ```bash
+umask 077
 docker compose exec -T postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > qe-backup.dump
 docker compose exec postgres createdb -U "$POSTGRES_USER" qe_restore
 docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d qe_restore --exit-on-error < qe-backup.dump
@@ -94,13 +103,15 @@ docker compose exec postgres psql -U "$POSTGRES_USER" -d qe_restore -c 'SELECT s
 
 Restore into a new empty DB, verify migrations/data, then switch the configured database URL.
 For rollback, back up first. `uv run alembic downgrade base` **drops the projects table and seed**;
-use only for disposable development data. Prefer restoring a tested backup for operational rollback.
+use only for empty disposable development data. Protected historical records can refuse downgrade.
+Never disable guards to force it; prefer restoring a tested backup for operational rollback.
 
 ## Structure
 
 ```text
 src/qe_platform/
-  api.py, cli.py, db.py       # adapters and foundation persistence
+  api.py, cli.py, db.py       # adapters and persistence
+  observability.py           # secret-safe request diagnostics
   catalog/                   # case schema and definition validation
   contexts/                  # profile validation, target registry and frozen context
   plans/                     # pinned Git publication and immutable snapshots
@@ -108,7 +119,8 @@ src/qe_platform/
   ingestion/                 # bounded JUnit parser and immutable import receipts
   evidence/                  # typed existing references and native source clocks
   identity/                  # OIDC verification and project authorization
-alembic/versions/            # foundation, publication, frozen runs and attempts
+  gates/                     # immutable v1/v2 decisions and portable receipts
+alembic/versions/            # eight incremental, integrity-guarded migrations
 tests/                       # negative/integrity tests and real PostgreSQL smoke test
 examples/                    # fictional Lumen software and simulated beacon cases
 .github/workflows/ci.yml      # lint, types, tests, package and container build
@@ -122,10 +134,11 @@ Evidence-reference, ingestion and immutable gate-evaluation adapters are impleme
 ## Authoring
 
 `qe validate DIRECTORY` recursively reads `.yaml`/`.yml` in sorted order, one definition per
-file. `kind` is `case`, `plan`, or `environment_profile`; `schema_version` is 1. Unknown fields
+file. `kind` is `case`, `plan`, `environment_profile`, or `target_profile`; `schema_version` is 1. Unknown fields
 fail, IDs are unique per kind within one project tree, plan references must resolve and must
 not repeat. Cases require title, priority, manual/automated type, and nonempty action/expected
-steps; labels and stable automation mapping are optional. Steps keep their authored order.
+steps; labels and stable automation mapping are optional. Plans accept explicit IDs and
+[include_labels selectors](docs/development/label-selection.md), resolved at the pinned commit. Steps keep their authored order.
 Python models define the contract; examples illustrate it. Environment profiles embed an
 inline Draft 2020-12 JSON Schema and a validated example; remote/local `$ref` are unsupported.
 There are no backend URL fetches. YAML uses safe loading, rejects duplicate/non-string keys

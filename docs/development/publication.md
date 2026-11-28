@@ -15,7 +15,7 @@ source .local/identity/env.sh
 docker compose -f compose.yaml -f compose.identity.yaml --profile identity up -d --wait --wait-timeout 180
 uv run alembic upgrade head
 export QE_PUBLICATION_SOURCES="$(python3 -c 'import json,pathlib; print(json.dumps({"lumen-demo":{"source_id":"lumen-demo-definitions","repository":str(pathlib.Path.cwd().resolve()),"definitions_path":"examples"}}))')"
-uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001
+uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
 ```
 
 Generate identity fixtures once if not already present, following the identity setup guide.

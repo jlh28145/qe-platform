@@ -2,6 +2,18 @@
 
 **Scope:** One fictional demo project, small QE team, manual-first execution workflow. **Never integrate NODA proprietary code or internal artifacts into this personal repo.**
 
+## Implemented delivery status
+
+The original issue tables below remain the baseline. Current M0–M3 engineering delivery and
+selected P1 progress are audited in the [completion report](../release/completion-report.md) and
+[requirement/evidence matrix](../release/requirements-traceability.md). Field-user studies and the
+remaining P1 upload/alignment/triage roadmap are not claimed complete.
+
+M0-blocking review decisions were resolved: Keycloak local OIDC; authorized self-selection of runs;
+author/admin publication without an additional reviewer-approval workflow; online-only MVP.
+Upload sizes/retention remain a P1 design decision before implementing binary storage. See the
+implementation ADRs rather than treating the original open-question list as current unknowns.
+
 ## Milestones
 
 | Milestone | Exit demonstration | Dependencies |

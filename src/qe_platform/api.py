@@ -13,6 +13,7 @@ from qe_platform.identity.http import authentication_dependency, project_princip
 from qe_platform.identity.policy import Action, allowed
 from qe_platform.identity.tokens import TokenVerifier, VerifiedIdentity
 from qe_platform.ingestion.http import imports_router
+from qe_platform.observability import RequestDiagnostics
 from qe_platform.plans.http import plans_router
 from qe_platform.web import web_router
 
@@ -29,6 +30,7 @@ def create_app(settings: AuthSettings | None = None) -> FastAPI:
             "scopes": "openid",
         },
     )
+    application.add_middleware(RequestDiagnostics)
     verifier = TokenVerifier(settings)
     application.state.token_verifier = verifier
     authenticate = authentication_dependency(settings, verifier)

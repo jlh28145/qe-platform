@@ -766,3 +766,46 @@ test("reviewer explicitly selects coverage policy and inspects stored target rea
   await page.locator("#gate-history").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "/tmp/qe-coverage-policy.png" });
 });
+
+test("operator persona records a blocked result using only keyboard controls", async ({
+  page,
+}) => {
+  await page.goto(
+    `${base}/runs/${process.env.QE_BROWSER_OPERATOR_RUN}/execute`,
+  );
+  await login(page, "demo-executor");
+  await expect(page.locator("#coverage-summary")).toContainText("Revision 0");
+  async function tabTo(selector) {
+    for (let index = 0; index < 100; index++) {
+      if (
+        await page
+          .locator(selector)
+          .evaluate((element) => element === document.activeElement)
+      )
+        return;
+      await page.keyboard.press("Tab");
+    }
+    throw new Error(`Keyboard focus did not reach ${selector}`);
+  }
+  await tabTo("#target-select");
+  await page.keyboard.press("ArrowDown");
+  await tabTo("#confirm-target");
+  await page.keyboard.press("Space");
+  await tabTo("#outcome");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#outcome")).toHaveValue("blocked");
+  await tabTo("#observation");
+  await page.keyboard.type(
+    "Original operator demo: fictional power adapter unavailable.",
+  );
+  await tabTo("#save-result");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#notice")).toContainText("Saved Blocked");
+  await expect(page.locator("#run-meta")).toContainText("Revision 1");
+  await expect(page.locator("#history")).toContainText(
+    "fictional power adapter unavailable",
+  );
+  await expect(page.locator("#coverage-summary")).toContainText("0 executed");
+});

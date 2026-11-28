@@ -122,7 +122,7 @@ def verify(directory: Path) -> None:
             },
         )
         runs = []
-        for suffix in ["A", "B"]:
+        for suffix in ["A", "B", "OPERATOR"]:
             runs.append(
                 call(
                     "POST",
@@ -152,7 +152,7 @@ def verify(directory: Path) -> None:
                     },
                 )
             )
-        a, b = runs
+        a, b, operator = runs
         path = "/api/v1/runs/" + a["run_id"]
         attempt = {
             "run_case_id": next(
@@ -296,6 +296,7 @@ def verify(directory: Path) -> None:
         "origin": origin,
         "run_a": a["run_id"],
         "run_b": b["run_id"],
+        "operator_run": operator["run_id"],
         "failed_evaluation": failed["evaluation_id"],
         "passed_evaluation": passed["evaluation_id"],
         "report_digest": report["input_digest"],
