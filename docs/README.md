@@ -1,6 +1,6 @@
-# QE Management Platform — Architecture Review Pack (v0.1)
+# QE Platform documentation
 
-Personal, independently developed open-source portfolio project. The architecture files preserve the original review baseline; implemented behavior is documented in the development guides and implementation records. No NODA/PDW proprietary code, data, assets, or employer-specific test scenarios are included.
+Personal, independently developed open-source portfolio project. The architecture files preserve the original review baseline; implemented behavior is documented in the development guides and implementation records. Fixtures and showcase material are synthetic; workplace material must not be contributed.
 
 For the current runnable demonstration, start with the [isolated Docker demo](development/docker-demo.md).
 
@@ -8,7 +8,14 @@ Current delivery status: [completion report](release/completion-report.md),
 [requirement matrix](release/requirements-traceability.md), [CLI/API reference](reference/api-and-cli.md),
 [sequence diagrams](release/sequence-diagrams.md), [lessons](release/lessons-and-non-goals.md).
 
-## Start here
+## Showcase and release review
+
+- [Current showcase verification and approval checklist](release/portfolio-readiness.md)
+- [v0.1.0 release notes — draft](release/v0.1.0-release-notes.md)
+- [Authentic screenshots and capture provenance](assets/showcase/README.md)
+- [Developer setup and detailed walkthrough](development/mvp-walkthrough.md)
+
+## Preserved architecture baseline
 
 1. [`architecture/review-decisions.md`](architecture/review-decisions.md) — What we decided in Architecture Review #1.
 2. [`architecture/overview.md`](architecture/overview.md) — Components, data flows, interfaces, deployment, risks, boundaries.
@@ -29,8 +36,8 @@ Create YAML tests at pinned Git revision → publish immutable `smoke v1` → st
 - Manual and automated outcomes are append-only `ExecutionAttempt`s.
 - Versioned EnvironmentProfiles and immutable per-run EnvironmentSnapshots; TestTargets have independent frozen as-tested configurations.
 - P0 evidence metadata including timestamp provenance; P1 file upload and common-event alignment.
-- Scoped authorization; OIDC demo/deployment provider to be settled during M0.
+- Scoped authorization; local Keycloak/OIDC is implemented. See ADR-0009 and the security guide for current boundaries.
 
-## Suggested first commit to a future source repository
+## Historical design-pack guidance
 
-Commit this design pack under `docs/` as documentation, not as a project already implemented. Then create the application structure in separate development commits as the backlog items are completed. Review architecture decisions whenever new evidence challenges them.
+The original baseline advised: commit this design pack under `docs/` as documentation, not as a project already implemented. Then create the application structure in separate development commits as the backlog items are completed. Review architecture decisions whenever new evidence challenges them.

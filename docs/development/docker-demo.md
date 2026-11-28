@@ -4,11 +4,13 @@ This opt-in Compose stack uses its own PostgreSQL/Keycloak volumes, generated pr
 Git source and loopback ports. It does not use `.env`, `.local/identity`, or your existing Run A.
 Defaults are API **58101** and Keycloak **58180**. Docker with Compose v2, Git, Python 3.12+ and uv
 are required. Node is built into the Docker build; host Node is needed only for optional recording.
-The verified environment is Linux with Docker. Docker Desktop/filesystem-sharing configurations
-have not been separately tested. This is local development packaging, not production deployment.
+Linux/Docker and this Linux host’s Docker Desktop shared-checkout path have been exercised.
+Docker Desktop must share the checkout path; `/tmp` bind mounts may be rejected. macOS/Windows
+remain unverified. This is local development packaging, not production deployment.
 
 ## Prepare and start
 
+From a fresh clone, switch to `chore/portfolio-showcase-v0.1` until it is merged into main.
 From the repository root:
 
 ```bash
@@ -130,3 +132,17 @@ and members of the private demo network are trusted local operators. Do not atta
 containers or expose the ports on a public interface. Query access logging is disabled to avoid
 recording one-time authorization codes. This does not replace production TLS, secrets management,
 network isolation, runtime database roles or an operational backup/restore process.
+
+## If sign-in or startup fails
+
+- Wait for `up --wait` to succeed before opening the app; inspect `ps` and the bounded service logs above.
+- Start sign-in from the application. `demo-admin` is a realm user, not a Keycloak master administrator.
+  Use the matching generated password, never the username as OAuth client ID.
+- If sign-in expires, select **Switch account / sign in again** and retry the original pending delivery.
+  Do not reuse old callback URLs or paste bearer tokens into Swagger/chat.
+- Resolve occupied ports with a fresh directory and distinct `--api-port` / `--idp-port` values;
+  do not stop unrelated services or reset existing volumes.
+- For Docker Desktop mount-denied errors, move/clone into an explicitly shared directory before
+  generating inputs. Paths are absolute; preserve existing credentials/volumes if relocating an existing demo.
+
+For public still-image capture, use [the reviewed capture procedure](../assets/showcase/README.md).

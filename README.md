@@ -1,252 +1,100 @@
-# QE Platform — Quality Engineering Management
+# QE Platform
 
-Independent, original Quality Engineering Management Platform for small teams. Python 3.12+,
-FastAPI, Typer, PostgreSQL, SQLAlchemy and Alembic. The M0–M3 engineering MVP is implemented;
-immutable publication, frozen runs, manual attempt APIs and run closure are implemented.
-The execution workspace supports guided runs, evidence references and authenticated JUnit imports.
-Immutable release-gate evaluations are available; evidence uploads/alignment remain subsequent increments.
+**Repeatable test execution for small quality engineering teams working across software and embedded systems.** Engineers author tests in Git; operators execute them in a browser without needing Git access.
 
-Signed-in project readers can [compare frozen runs](docs/development/run-comparison.md), including
-pinned historical outcomes and build/target configuration differences.
-Comparison reports download as JSON/Markdown in the workspace or through `qe compare-runs`.
-[Run-list filters](docs/development/run-filters.md) find exact frozen builds, targets and firmware.
+A passing result means little without knowing which instructions, build and device configuration produced it. QE Platform freezes that context, keeps every attempt, and preserves the inputs behind each release-gate decision—even after a retest passes.
 
-[Per-target coverage](docs/development/target-coverage.md) keeps each frozen unit’s outcomes and
-unexecuted cases visible independently.
-[Gate policy version 2](docs/development/gate-evaluations.md#explicit-coverage-aware-policy-version-2)
-can explicitly require every pair; historical version-1 decisions remain unchanged.
-Original gate receipts download as JSON/Markdown or through `qe gate-report`.
+This personal, MIT-licensed project is an **engineering MVP**, built with AI-assisted implementation and maintainer review. All examples and showcase data are fictional. It is not a production service or an independently validated operator-usability study.
 
-## Delivery and handover
+## See the workflow
 
-Start with the [completion report](docs/release/completion-report.md),
-[requirement evidence](docs/release/requirements-traceability.md),
-[API/CLI reference](docs/reference/api-and-cli.md), [operational recovery](docs/release/operations.md)
-and [security boundaries](docs/release/security-and-threats.md). This is a local-team MVP, not a
-production certification or a claim that the entire P1 roadmap/field-usability study is complete.
+![Guided manual execution with authored steps, target confirmation, outcome and observation fields](docs/assets/showcase/operator-workflow.png)
 
-## Portfolio demo
+1. Publish a selected YAML plan from a pinned Git commit.
+2. Create independent runs with frozen build, environment and target configurations.
+3. Record manual attempts or import mapped JUnit results; retries return the original receipt.
+4. Review coverage, compare runs, and save a versioned gate decision against pinned inputs.
 
-For a separate Docker stack with generated credentials and a verified two-run/gate walkthrough,
-use the [isolated Docker demo](docs/development/docker-demo.md). It leaves your existing development
-stack separate and includes an optional recorded browser tour.
+| Project workspace | Independent contexts and outcomes |
+|---|---|
+| ![Authenticated project workspace listing synthetic runs](docs/assets/showcase/project-workspace.png) | ![Pinned comparison showing different builds, firmware and outcomes for the same published plan](docs/assets/showcase/run-comparison.png) |
 
-## Setup
+![Release-gate history retaining the original failure alongside a later passing evaluation](docs/assets/showcase/gate-history.png)
 
-Install Python 3.12+ and uv; Docker Compose is needed for the database.
+These are captures of the running application, not mockups. [Capture provenance and larger screenshots](docs/assets/showcase/README.md) describe the synthetic scenario and reproducible capture process.
+
+## What is implemented
+
+- **Git/YAML authoring:** strict validation, stable case IDs, explicit-ID/label selection and deterministic snapshot hashing.
+- **Immutable publication and runs:** materialized case instructions, pinned profile schemas, separate frozen environments and as-tested target configurations.
+- **Guided manual execution:** target confirmation, observations, attributed append-only attempts, idempotent retries and preserved retests.
+- **JUnit ingestion:** bounded parsing, explicit automation-ID mapping, atomic imports and retained unresolved entries.
+- **Reports and comparison:** revision-pinned JSON/Markdown, exact historical context filters, independent run comparison and per-target coverage.
+- **Saved gate receipts:** versioned policies, retained inputs/reasons and portable original decisions. Policy 2 explicitly checks each selected case/target pair; policy 1 remains compatible.
+- **Access controls:** verified OIDC/PKCE human sign-in, project roles, scoped CI credentials and server-side authorization.
+- **Evidence references:** typed external artifact metadata and native-clock provenance; no artifact retrieval or inferred synchronization.
+
+## Try the local demo
+
+Prerequisites: **Git, Python 3.12+, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Docker with Compose v2**. Host Node is not required for this path; Docker builds the frontend. Docker Desktop must share the checkout directory.
 
 ```bash
-cp -n .env.example .env
-# Edit .env: replace the local password in both entries; URL-encode special URL characters.
-set -a
-source .env
-set +a
+git clone https://github.com/jlh28145/qe-platform.git
+cd qe-platform
+# Before this PR is merged, select the completed showcase branch:
+git switch chore/portfolio-showcase-v0.1
 uv sync --locked --python 3.12
-# Node 22+ builds the browser app once (and after web changes).
-npm ci --prefix web
-npm --prefix web run build
-docker compose up -d --wait &&
-uv run alembic upgrade head &&
-uv run qe validate examples &&
-uv run qe hash-plan examples smoke &&
-uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
+uv run python scripts/prepare_docker_demo.py
+docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml up -d --build --wait --wait-timeout 240
+uv run python scripts/verify_docker_demo.py
 ```
 
-`GET /health` checks process liveness. `GET /ready` returns 503 until the DB is reachable
-and migration 0008 is applied. Database details are never returned to clients. There are
-no authentication bypasses. Publication, target registration and run creation require author/admin
-permissions. Environment variables configure the app;
-it deliberately does not auto-load `.env`.
+Open [the local workspace](http://127.0.0.1:58101/ui/), choose **Sign in**, and use `demo-admin` with its generated password from `.local/docker-demo/identity/credentials.json`, viewed only on your own computer. Use the application's sign-in button; application users do not sign into Keycloak's master admin console.
 
-```bash
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy src tests
-uv run pytest -q
-uv build
+The verifier creates synthetic runs and writes their actual IDs to `.local/docker-demo/verified-runs.json`. It exercises authenticated publication, retry/retest, JUnit, distinct contexts and historical fail/pass gates. Each invocation appends new demo history. Inputs are generated once; do not regenerate credentials for existing volumes.
+
+[The authoritative demo guide](docs/development/docker-demo.md) covers expected screens, alternate ports, stop/resume, troubleshooting and optional recording. The demo uses separate volumes and loopback ports **58101/58180**; it does not use your development `.env`. There is no hosted public demo.
+
+## Architecture and tradeoffs
+
+```mermaid
+flowchart LR
+    Git["Reviewed Git YAML"] --> Publish["Pinned publication"]
+    Browser["TypeScript browser workspace"] --> API["FastAPI modular monolith"]
+    CLI["Typer CLI / CI JUnit"] --> API
+    OIDC["OIDC provider: local Keycloak"] --> API
+    Publish --> API
+    API --> DB[("PostgreSQL: snapshots and append-only history")]
 ```
 
-PostgreSQL tests skip unless `TEST_DATABASE_URL` names an **empty disposable database**.
-They create/drop tables, round-trip migrations and verify constraints. Never use a personal
-or shared history database. CI provisions its own empty PostgreSQL service.
+**Stack:** Python 3.12+, FastAPI, Typer, Pydantic, SQLAlchemy, PostgreSQL 17, Alembic, TypeScript, Docker Compose and Keycloak. Pytest, Playwright, Ruff, mypy and GitHub Actions provide engineering verification.
 
-```bash
-docker compose exec postgres createdb -U "$POSTGRES_USER" qe_test
-TEST_DATABASE_URL="${QE_DATABASE_URL%/*}/qe_test" uv run pytest -q
-```
+I built this to explore a common QE problem: reusing reviewed test instructions while builds, hardware and outcomes change. The design prioritizes historical meaning over a large feature surface:
 
-For another integration run, drop/recreate only that disposable test database. The test
-intentionally refuses an already populated DB. API container build: `docker build -t qe-platform .`.
-Supply `QE_DATABASE_URL` when starting that image and explicitly connect it to your DB network.
-CI builds the image; deployment to hosting is deferred until deployment/auth requirements exist.
+- **Git owns authoring; PostgreSQL owns execution history.** Published content survives later Git edits or source unavailability.
+- **Retests append rather than overwrite.** Revision preconditions and actor-bound delivery keys handle concurrency and uncertain delivery; database guards protect historical records.
+- **Gates store decisions, not moving badges.** Later attempts cannot silently turn an earlier failure receipt into a pass. A passing gate is not deployment authorization.
+- **One modular backend keeps transactions local.** Domain modules separate responsibilities without the deployment overhead of microservices.
+- **Identity is delegated.** Real OIDC is used in the demo and integration tests; there is no homegrown password store or anonymous write bypass.
 
-## Database operations
+[Architecture decisions](docs/adr/README.md) explain alternatives, consequences and implementation deviations.
 
-```bash
-docker compose stop                 # retain data
-docker compose down                # remove containers; retain named volume
-# DESTRUCTIVE local reset: discards all local DB contents
-docker compose down -v
-docker compose up -d --wait
-uv run alembic upgrade head
-```
+## Limitations
 
-Backup and restore (protect dumps as sensitive data; do not commit them):
+Evidence is **references and metadata**, not hosted file upload/download, scanning or retention. Log/video alignment, amendments/triage, broad analytics and offline operation remain future work. External evidence availability and checksums are unverified.
 
-```bash
-umask 077
-docker compose exec -T postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > qe-backup.dump
-docker compose exec postgres createdb -U "$POSTGRES_USER" qe_restore
-docker compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d qe_restore --exit-on-error < qe-backup.dump
-docker compose exec postgres psql -U "$POSTGRES_USER" -d qe_restore -c 'SELECT slug FROM projects;'
-```
+Engineering acceptance includes real database/provider/browser tests. It does **not** establish independent non-engineer usability, accessibility certification, production security, scale or an SLA. Production TLS, runtime database roles, provider recovery and operational controls need further design. See [security boundaries](docs/release/security-and-threats.md) and [release readiness](docs/release/portfolio-readiness.md).
 
-Restore into a new empty DB, verify migrations/data, then switch the configured database URL.
-For rollback, back up first. `uv run alembic downgrade base` **drops the projects table and seed**;
-use only for empty disposable development data. Protected historical records can refuse downgrade.
-Never disable guards to force it; prefer restoring a tested backup for operational rollback.
+## Explore and contribute
 
-## Structure
-
-```text
-src/qe_platform/
-  api.py, cli.py, db.py       # adapters and persistence
-  observability.py           # secret-safe request diagnostics
-  catalog/                   # case schema and definition validation
-  contexts/                  # profile validation, target registry and frozen context
-  plans/                     # pinned Git publication and immutable snapshots
-  execution/                 # frozen runs, append-only attempts and lifecycle
-  ingestion/                 # bounded JUnit parser and immutable import receipts
-  evidence/                  # typed existing references and native source clocks
-  identity/                  # OIDC verification and project authorization
-  gates/                     # immutable v1/v2 decisions and portable receipts
-alembic/versions/            # eight incremental, integrity-guarded migrations
-tests/                       # negative/integrity tests and real PostgreSQL smoke test
-examples/                    # fictional Lumen software and simulated beacon cases
-.github/workflows/ci.yml      # lint, types, tests, package and container build
-compose.yaml, Dockerfile, uv.lock
-docs/                        # original architecture pack and implementation records
-```
-
-Evidence-reference, ingestion and immutable gate-evaluation adapters are implemented. See [M0 decisions](docs/architecture/decisions/0008-m0-foundation.md) and
-[implementation report](docs/planning/m0-implementation.md).
-
-## Authoring
-
-`qe validate DIRECTORY` recursively reads `.yaml`/`.yml` in sorted order, one definition per
-file. `kind` is `case`, `plan`, `environment_profile`, or `target_profile`; `schema_version` is 1. Unknown fields
-fail, IDs are unique per kind within one project tree, plan references must resolve and must
-not repeat. Cases require title, priority, manual/automated type, and nonempty action/expected
-steps; labels and stable automation mapping are optional. Plans accept explicit IDs and
-[include_labels selectors](docs/development/label-selection.md), resolved at the pinned commit. Steps keep their authored order.
-Python models define the contract; examples illustrate it. Environment profiles embed an
-inline Draft 2020-12 JSON Schema and a validated example; remote/local `$ref` are unsupported.
-There are no backend URL fetches. YAML uses safe loading, rejects duplicate/non-string keys
-and limits files to 1 MB. Treat authoring trees as reviewed Git content; parser resource limits
-for a future remotely supplied definition service need a separate security review.
-
-The project contains only synthetic fixtures and is available under the [MIT License](LICENSE).
-
-Local defaults use PostgreSQL port 55432 and API port 8001 to avoid common service conflicts.
-Set `QE_POSTGRES_PORT` and the port in `QE_DATABASE_URL` together when choosing another DB port.
-If startup fails, resolve that error before migrations; a password failure after a bind failure
-can mean the client reached a different database already using that port. Do not reset volumes
-or stop unrelated services to resolve a port conflict.
-
-## M1 identity boundary
-
-The first M1 increment adds opt-in Keycloak sign-in and verified project permissions.
-Follow [local identity setup](docs/development/identity.md) for generated credentials, Swagger
-sign-in, scoped CI verification and the real-provider tests. The default M0 startup still works
-with auth disabled. Protected publication, run creation and result APIs require enabled identity;
-the execution UI is available at /ui/.
-See [ADR-0009](docs/architecture/decisions/0009-oidc-authentication-boundary.md).
-
-## Publish an immutable plan
-
-Follow [publication setup and walkthrough](docs/development/publication.md) to migrate to
-the current head, configure an allowlisted Git source and publish through Swagger. Published versions
-retain complete selected case content even after Git changes or becomes unavailable.
-See [ADR-0010](docs/architecture/decisions/0010-immutable-plan-publication.md) for transaction,
-idempotency and database immutability decisions.
-
-Verification and scope: [M1 publication implementation record](docs/planning/m1-publication-implementation.md).
-
-## Two-run context slice
-
-Follow the [two-run walkthrough](docs/development/runs.md) to register a fictional unit and
-create two independent runs of one plan against distinct build/firmware configurations.
-The [design decision](docs/architecture/decisions/0011-frozen-run-contexts.md) explains pinned
-profiles, snapshot ownership, retry behavior and database enforcement.
-
-Verification and remaining scope: [frozen run implementation record](docs/planning/m1-run-contexts-implementation.md).
-
-## Manual attempts and run closure
-
-Follow the [attempt API walkthrough](docs/development/attempts.md) to record outcomes, retry a
-submission, retest a case, inspect history and close a run. Executors/admins record attempts;
-authors/admins complete or cancel. Read the latest run revision before each new write.
-See [ADR-0012](docs/architecture/decisions/0012-append-only-execution-attempts.md) and the
-[implementation record](docs/planning/m1-attempts-implementation.md).
-
-## Execution workspace
-
-Open [the local workspace](http://127.0.0.1:8001/ui/) after building assets and restarting the
-API. Sign in through the screen, open a run ID, confirm the frozen target, record outcomes
-and inspect preserved history. There are no OAuth client fields to fill in. Existing local
-identity fixtures need `uv run python scripts/configure_ui_identity.py` once while Keycloak
-is running; this callback is already configured in the current workspace.
-See [setup and workflow](docs/development/execution-ui.md) and
-[ADR-0013](docs/architecture/decisions/0013-manual-execution-web.md).
-
-## Evidence metadata
-
-Attach existing log/video/photo/report/trace IDs or stable HTTPS references while recording an
-attempt. Optional source-native clock metadata is preserved without clock conversion or alignment.
-The platform does not retrieve artifacts or verify availability/checksums. See the
-[evidence walkthrough](docs/development/evidence.md) and
-[ADR-0014](docs/architecture/decisions/0014-evidence-reference-metadata.md).
-
-## Project workspace
-
-The [workspace home](http://127.0.0.1:8001/ui/) lists authorized project runs. Authors/admins can
-select a published plan, fill pinned environment/target profile fields and create a frozen run
-without copying UUIDs or JSON into Swagger. See the
-[project walkthrough](docs/development/project-workspace.md) and
-[ADR-0015](docs/architecture/decisions/0015-project-run-workspace.md).
-
-## JUnit mapping preview (M2 groundwork)
-
-```bash
-uv run qe inspect-junit examples/junit-preview/lumen.xml examples smoke --framework pytest
-```
-
-This read-only command maps explicit testcase `qe.test_id` properties to selected working-tree
-automation metadata and preserves unresolved entries. It never ingests results or requires a
-database. See [preview usage](docs/development/junit-preview.md),
-[M1 acceptance](docs/planning/m1-acceptance.md) and
-[M2 implementation scope](docs/planning/m2-junit-preview-implementation.md).
-
-## Authenticated JUnit ingestion
-
-CI can import bounded reports into a selected frozen run, using explicit stable test IDs and
-target provenance. Mapped results append immutable attempts; unmatched entries remain in an
-original import receipt. The workspace can inspect these receipts and issues.
-See [integration instructions](docs/development/junit-ingestion.md),
-[ADR-0017](docs/architecture/decisions/0017-atomic-junit-ingestion.md) and
-[implementation record](docs/planning/m2-junit-ingestion-implementation.md).
-
-## Revision-pinned run reports
-
-The workspace shows server-derived outcome totals and exports JSON/Markdown reports. Authorized
-clients can read historical committed revisions without later attempts changing their content.
-`qe run-report` uses the API with `QE_ACCESS_TOKEN` supplied securely through the environment.
-See [report usage](docs/development/run-reports.md) and
-[ADR-0018](docs/architecture/decisions/0018-revision-pinned-run-reporting.md).
-These summaries are execution facts. Separate [gate evaluations](docs/development/gate-evaluations.md) preserve policy decisions against a pinned report revision.
-
-
-The publication CLI completes the plan-publication part of REL-04:
-`uv run qe publish-plan lumen-demo smoke FULL_COMMIT --submission-id UUID`.
-It uses `QE_ACCESS_TOKEN` and the configured API source. Keep the UUID for identical retries.
-See [publication setup and CLI](docs/development/publication.md#publish-from-the-cli).
+| Start here | Purpose |
+|---|---|
+| [Documentation index](docs/README.md) | Current guides and preserved architecture baseline |
+| [API and CLI](docs/reference/api-and-cli.md) | Endpoints, commands and permissions |
+| [Developer setup and walkthrough](docs/development/mvp-walkthrough.md) | Host setup and detailed feature runbooks |
+| [Verification](docs/release/verification.md) | Exact opt-in test setup; skipped tests are not acceptance |
+| [Showcase verification and checklist](docs/release/portfolio-readiness.md) | Current evidence, review gates and remaining work |
+| [v0.1.0 release notes — draft](docs/release/v0.1.0-release-notes.md) | Proposed first release; no tag or release published |
+| [Requirements traceability](docs/release/requirements-traceability.md) | Implemented scope and deferred requirements |
+| [MVP completion report](docs/release/completion-report.md) | Historical engineering handover and its dated evidence |
+| [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) | Contribution and disclosure policies |
