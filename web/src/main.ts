@@ -112,7 +112,7 @@ function errorMessage(error: unknown) {
     if (error.body.code === "RUN_CLOSED")
       return "This run is closed. Refresh to inspect its final state; new outcomes cannot be saved.";
     if (error.body.code === "RUN_INCOMPLETE")
-      return "Some cases have no outcome. Record them before completing the run.";
+      return "Some case/target pairs have no outcome. Record every pair before completing the run.";
     if (error.status === 403)
       return "Your signed-in account does not have permission for this action.";
     if (error.status === 404) return "That run was not found. Check its ID.";

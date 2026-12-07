@@ -723,13 +723,19 @@ test("per-target coverage retains a first-unit failure after a second-unit pass"
   await page.screenshot({ path: "/tmp/qe-target-coverage.png" });
 });
 
-test("reviewer explicitly selects coverage policy and inspects stored target reasons", async ({
+test("default coverage gate retains target failures and incomplete closure is refused", async ({
   page,
 }) => {
   const coverageRun = process.env.QE_BROWSER_COVERAGE_RUN;
   await page.goto(`${base}/runs/${coverageRun}/execute`);
   await login(page, "demo-admin");
-  await page.locator("#gate-policy").selectOption("2");
+  await expect(page.locator("#gate-policy")).toHaveValue("2");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Complete run", exact: true }).click();
+  await expect(page.locator("#notice")).toContainText(
+    "case/target pairs have no outcome",
+  );
+  await expect(page.locator("#run-meta")).toContainText("Revision 2");
   await page
     .getByRole("button", { name: "Record gate evaluation", exact: true })
     .click();
