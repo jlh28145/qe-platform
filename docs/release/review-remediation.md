@@ -16,7 +16,7 @@ major frontend rewrite, merge, tag, release or deployment. Current acceptance re
 | M2 per-request engines | `api.py` owns a bounded pool per app lifespan; four router dependencies and readiness reuse it; shutdown disposes it | `test_review_lifecycle`: repeated readiness uses one engine, no request disposal; two app pools isolated; exceptional shutdown clears/disposes state |
 | L1 stale README | Remove branch-specific checkout and permanent “review pending” copy; standard clone path remains correct after merge | Documentation checks and README inspection |
 | M7 process-heavy docs | Preserve original handoffs, milestone plans and dated reports under `docs/history/`; concise rationale and current workflow index lead navigation | Local references/anchors verified; history retained, no invented personal motivations |
-| L2 repository settings | Private reporting disabled; `main` unprotected (read-only API assessment) | [Exact owner actions](portfolio-readiness.md#github-configuration-required-l2); settings unchanged |
+| L2 repository settings | Private reporting disabled; `main` unprotected (read-only API assessment) | [Exact owner actions](portfolio-readiness.md#verified-repository-controls-l2); settings unchanged |
 
 Related L4 is addressed because schema 0009 makes a hard-coded readiness revision incorrect:
 `database_ready` derives the expected heads from the supplied Alembic directory. It fails closed

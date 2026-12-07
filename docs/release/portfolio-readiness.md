@@ -1,40 +1,54 @@
 # Portfolio release readiness
 
-Candidate: [PR #1](https://github.com/jlh28145/qe-platform/pull/1), targeting `main`; unmerged.
-The independent review of `acb6cb7` identified release-gate, closure, CI authorization, credential-key,
-rollback and connection-pool defects. The [remediation report](review-remediation.md) records fixes,
-regressions and fresh verification. The [architectural rationale](../architecture/rationale.md)
-describes actual documented tradeoffs. Earlier execution reports are [archived](../history/README.md).
+Updated: 2026-12-07. [PR #1](https://github.com/jlh28145/qe-platform/pull/1) merged as
+`cad2567599f4d3f80c70dde6dfc35701ef8fadfb` on 2026-12-07. Its source tree matches the
+remediated candidate `89fdb08`. [Post-merge CI](https://github.com/jlh28145/qe-platform/actions/runs/47821164804)
+passed all four jobs: checks, container, identity and docker-demo.
 
-## Assessment
+The [remediation report](review-remediation.md) traces findings to fixes and regression evidence.
+The [architectural rationale](../architecture/rationale.md) describes documented tradeoffs.
+Earlier implementation/verification reports remain [archived](../history/README.md).
 
-Independent re-review is required before merge/release approval. Engineering acceptance is separate
-from operator field usability, accessibility/security certification and production readiness.
-No merge, tag, release, repository settings change or public deployment is authorized by this work.
+## Assessment and approval gates
 
-## Review and approval gates
+Engineering deliverables are verified for a local portfolio MVP, not production certification.
+The owner approved merging PR #1 and configured the repository controls below. Independent
+re-review of the remediated head has not been recorded in the supplied evidence; the initial
+Claude review concerned `acb6cb7` and cannot be treated as post-fix sign-off.
 
-- [ ] Independent reviewer verifies the remediation and current [PR checks](https://github.com/jlh28145/qe-platform/pull/1/checks).
-- [ ] Owner accepts remaining limitations and explicitly approves merge.
-- [ ] Owner configures private vulnerability reporting and main-branch protection below.
-- [ ] After merge, separately approve the `v0.1.0` tag and publication of reviewed notes.
-- [ ] Treat any future hosted deployment as a separate security/operations decision.
+- [x] Owner approved and merged PR #1.
+- [x] All four post-merge CI jobs passed; default pytest job: 367 passed / 11 opt-in skipped;
+  dedicated real-provider/browser job: 11 passed, including the 13 Chromium scenarios.
+- [x] Private vulnerability reporting and main-branch protection configured and API-verified.
+- [ ] Record independent remediation re-review outcome and reviewed commit.
+- [ ] Review/merge the separate release-finalization PR after its required CI passes.
+- [ ] Separately authorize the `v0.1.0` tag and GitHub release publication.
+- [ ] Treat public hosting as a separate security/operations decision.
 
-## GitHub configuration required (L2)
+No tag, release or public deployment is performed by this finalization pass.
 
-Read-only API assessment on 2026-12-07: private vulnerability reporting returned `enabled: false`;
-main branch protection returned 404, “Branch not protected”, and the active main-branch rules list
-was empty. No settings were changed.
+## Verified repository controls (L2)
 
-Owner actions:
+Read-only API verification on 2026-12-07 confirmed:
 
-1. In repository **Settings → Security / Code security**, enable **Private vulnerability reporting**.
-   Confirm the Security tab offers “Report a vulnerability” before naming it as an available channel.
-2. In **Settings → Rules → Rulesets** (or Branch protection rules), protect `main`: require pull
-   requests, at least one independent approval, and passing `checks`, `container`, `identity` and
-   `docker-demo` status checks. Select the actual checks from the current successful workflow.
-3. Block force pushes and branch deletion; review administrator/bypass allowances deliberately.
-   Recheck the API/rules after saving. Do not merge solely because CI is green.
+- Private vulnerability reporting: enabled.
+- Ruleset **Protect Main** (`28932943`): active, targets `refs/heads/main` only, no bypass actors.
+- Pull requests and resolved review conversations required; force pushes and deletion blocked.
+- Required GitHub Actions checks: `checks`, `container`, `identity`, `docker-demo`.
+- Branches must be up to date before merging.
+- Required GitHub approvals: **0**, the owner's solo-maintainer configuration. Independent Claude
+  review is a separately recorded release gate, not a GitHub approving review.
+
+Settings were changed by the owner, not by the development agent. Recheck these controls before
+release; this dated verification is not a guarantee they remain configured indefinitely.
+
+## Release materials
+
+[Release notes](v0.1.0-release-notes.md) describe the first engineering MVP and its limitations.
+Use the [asset preparation procedure](release-assets.md) for a commit-bound source archive,
+wheel/sdist and checksums. The November delivery ZIP at commit `45e3e30` predates remediation and
+must not be uploaded as the new release. Prepared assets are local candidates until separately
+approved; regenerate against the eventual approved release commit if its tree changes.
 
 ## Known limits
 
@@ -45,5 +59,5 @@ and earlier closures preserve their old meaning and must not be interpreted as s
 Snapshot key heuristics cannot identify every secret. Production TLS, runtime database roles,
 provider recovery, capacity/RPO/RTO and independent user/security/accessibility validation remain open.
 
-Repository description/topics from the original showcase remain owner-review proposals; settings
-are unchanged. [Draft release notes](v0.1.0-release-notes.md) describe the candidate without publishing it.
+Repository description/topics remain optional owner-review proposals. No public hosting or
+production readiness is implied by repository protection or CI success.

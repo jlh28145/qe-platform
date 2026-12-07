@@ -92,7 +92,7 @@ Engineering acceptance includes real database/provider/browser tests. It does **
 | [Developer setup](docs/development/setup.md) | Host setup and detailed feature runbooks |
 | [Verification](docs/release/verification.md) | Exact opt-in test setup; skipped tests are not acceptance |
 | [Showcase verification and checklist](docs/release/portfolio-readiness.md) | Current evidence, review gates and remaining work |
-| [v0.1.0 release notes — draft](docs/release/v0.1.0-release-notes.md) | Proposed first release; no tag or release published |
+| [v0.1.0 release notes](docs/release/v0.1.0-release-notes.md) | First-release notes prepared for approval; not published |
 | [Requirements traceability](docs/release/requirements-traceability.md) | Implemented scope and deferred requirements |
 | [Architectural rationale](docs/architecture/rationale.md) | Documented decisions and their engineering tradeoffs |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) | Contribution and disclosure policies |
