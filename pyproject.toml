@@ -50,3 +50,18 @@ markers = ["keycloak: requires the opt-in local identity provider", "postgres: r
 
 [tool.hatch.build]
 artifacts = ["src/qe_platform/web_assets/**"]
+
+# Explicit public source roots prevent ignore-file exceptions (e.g. .env.example)
+# from reintroducing files beneath local verification checkouts into the sdist.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src", "alembic", "docs", "examples", "scripts", "tests", "web", ".github",
+    ".dockerignore", ".env.example", ".gitignore", "alembic.ini",
+    "compose.yaml", "compose.demo.yaml", "compose.identity.yaml", "Dockerfile",
+    "pyproject.toml", "uv.lock", "README.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md",
+]
+exclude = [
+    "/web/node_modules", "/web/test-results", "/web/playwright-report",
+    "**/__pycache__", "*.pyc", "*.dump", ".env", "credentials.json",
+    "storage-state*.json", "qe-local-realm.json",
+]

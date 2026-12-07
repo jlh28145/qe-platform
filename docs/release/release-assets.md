@@ -36,6 +36,9 @@ The wheel is not an independent server deployment: readiness/migrations require 
 configuration shipped in the source checkout/image. The supported onboarding path remains the
 [Docker demo](../development/docker-demo.md). No package-registry publication is implied.
 
+The sdist configuration explicitly selects public source roots so `.gitignore` exceptions cannot
+reintroduce nested `.local/` verification checkouts. Build outputs must still be inspected.
+
 Inspect archive member lists and exclude `.env` (except the public `.env.example` template),
 generated realm/password files, browser storage, database dumps, raw logs, private reports and
 `.local/`. Never zip the entire workspace. Use tracked source plus explicitly selected build outputs.
