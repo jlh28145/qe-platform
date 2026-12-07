@@ -36,6 +36,8 @@ Re-seed a new set of synthetic runs before repeating (old history is retained; u
 exactly three project cards are needed). Review all four images at full size, scan for private data,
 then explicitly copy approved PNGs into this directory. Do not recursively copy `.local/`.
 
+Current captures use default policy 2; their complete source commit and hashes are in [the manifest](manifest.json).
+
 Current capture date, environment, verification results and limitations are recorded in the
 [showcase readiness report](../../release/portfolio-readiness.md). Screenshots prove only these
 rendered synthetic states, not field usability, evidence integrity or production security.

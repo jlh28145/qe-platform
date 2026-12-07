@@ -31,7 +31,7 @@ These are captures of the running application, not mockups. [Capture provenance 
 - **JUnit ingestion:** bounded parsing, explicit automation-ID mapping, atomic imports and retained unresolved entries.
 - **Reports and comparison:** revision-pinned JSON/Markdown, exact historical context filters, independent run comparison and per-target coverage.
 - **Saved gate receipts:** versioned policies, retained inputs/reasons and portable original decisions. New evaluations default to policy 2 and check each selected case/target pair; historical policy-1 receipts retain their original bytes.
-- **Access controls:** verified OIDC/PKCE human sign-in, project roles, scoped CI credentials and server-side authorization.
+- **Access controls:** verified OIDC/PKCE human sign-in, project roles, scoped CI ingestion with owner-bound receipts, and server-side authorization.
 - **Evidence references:** typed external artifact metadata and native-clock provenance; no artifact retrieval or inferred synchronization.
 
 ## Try the local demo

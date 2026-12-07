@@ -1,37 +1,37 @@
 {
-  "captured_on": "2026-11-28",
-  "source_commit": "7ba87ab",
+  "captured_on": "2026-12-07",
+  "source_commit": "987ab91acc07ce7c1951b04da46f494b1a9fd64e",
   "capture_script": "web/capture-showcase.mjs",
-  "fixture": "fresh synthetic Lumen demo",
+  "fixture": "fresh synthetic Lumen demo after review remediation",
   "pixel_modification": "none; browser page-section crops only",
   "images": [
     {
       "file": "gate-history.png",
-      "bytes": 171730,
+      "bytes": 206441,
       "width": 1184,
-      "height": 1444,
-      "sha256": "c9b4f07fb1bc0947d366ed466147f8b70b08143b379bc722d6f6f05bd39cb472"
+      "height": 1586,
+      "sha256": "4fb248951c6690dd02a11676c27b0b5522a449365c6ac32df2cee179ef931b3b"
     },
     {
       "file": "operator-workflow.png",
-      "bytes": 104323,
+      "bytes": 104688,
       "width": 1184,
       "height": 1062,
-      "sha256": "7ccd03a86c4e3ae267b90da1b8de26ae39839e390592fe8a4f6fd988e9a694df"
+      "sha256": "397d423382e083e4f2ec9b1eafa6caa7607e8fa285d618868eb707dcd8d1de3f"
     },
     {
       "file": "project-workspace.png",
-      "bytes": 59711,
+      "bytes": 59380,
       "width": 760,
       "height": 593,
-      "sha256": "b9becf7f63e4d60dbfc9d49616dfb4ae420431ca9c5be28f629f0166518aacb8"
+      "sha256": "7c3d5e7e674a2ba63a5cbd590ff1b31134b6632cb7d519256aa8887a4f35a922"
     },
     {
       "file": "run-comparison.png",
-      "bytes": 92581,
+      "bytes": 92916,
       "width": 710,
       "height": 747,
-      "sha256": "caafe4e37c15eabb4042440b18150bb170e550bfbac17e2c363f11271e17ef84"
+      "sha256": "ddab0e19746f95f3d246da156481940140bf168af90070e893db95d300de38ab"
     }
   ]
 }

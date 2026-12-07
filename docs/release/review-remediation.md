@@ -48,13 +48,42 @@ closure, CI reads, nested credential keys and destructive downgrade. A separate 
 reproduced **one additional failure**: two readiness requests created/disposed two engines. These
 were actual pre-fix runs against PostgreSQL, not claims inferred from the review text.
 
-Fresh final verification results are recorded after the full suite and CI complete. The earlier
+Fresh local verification on **2026-12-07**:
+
+| Check | Actual result |
+|---|---|
+| Full pytest with PostgreSQL, real Keycloak and browser enabled | **378 passed, 0 skipped, 1 upstream TestClient warning; 160.14 seconds** |
+| Added review regressions | **23 tests** across coverage/history, CI/credential security and pool lifecycle |
+| Browser acceptance | **13 Chromium scenarios**, including default v2, refused incomplete closure, CI read denial/ingest and keyboard operator flow |
+| Ruff / mypy | Lint and format passed; strict mypy passed across **111 source files** |
+| Frontend | Locked npm install, TypeScript, Prettier and web build passed |
+| Migration/integrity | Empty round trip through **0009**, guarded populated downgrades, legacy byte preservation and existing idempotency/concurrency cases passed in the full suite |
+| Examples / packages | Original YAML validation/golden smoke digest unchanged; wheel and source distribution built |
+| Documentation | Local links/anchors and four PNG checksums passed; final hosted checks remain authoritative for the PR head |
+
+No requested local test category was skipped. Load/exhaustion benchmarking, axe scanning, independent
+field usability/security certification, and macOS/Windows validation were not run and are not claimed.
+Fresh Docker acceptance passed from clean source commit `987ab91acc07ce7c1951b04da46f494b1a9fd64e` on
+loopback 58201/58280, with separate generated identity and volumes. The migration job/readiness and
+an explicit database query confirmed **0009**. Authenticated publication/retry, frozen contexts,
+manual retest, JUnit, pinned reports/comparison, fail/pass gate exports and operator save passed.
+The first attempt exposed unreadable public files under umask 077; the corrected image passed
+without changing private fixture permissions. Four new screenshots were visually reviewed and
+hashed in the media manifest. The isolated acceptance stack is removed after verification.
+
+[Current final-head CI](https://github.com/jlh28145/qe-platform/pull/1/checks) is required before
+independent approval; the final handover records its actual result. The earlier
 [MVP report](../history/releases/mvp-completion-report.md) and [showcase report](../history/releases/portfolio-showcase-verification.md)
 are preserved dated evidence; their passing counts are not substituted for current runs.
 
 Run the commands in [verification](verification.md), with a new empty `TEST_DATABASE_URL`, real
 local Keycloak and `QE_TEST_KEYCLOAK=1 QE_TEST_BROWSER=1`. Standalone router tests explicitly inject
 a fixture-owned engine; application tests enter the lifespan. Builds run from repository root.
+
+Docker acceptance also exercises a restrictive checkout umask. The image normalizes read/traverse
+permissions only for public application and migration/config files; generated private inputs are
+not copied into the image or made world-readable. This addresses the observed non-root migration
+startup failure without relaxing authentication or private fixture permissions.
 
 ## Remaining risks / intentionally deferred findings
 
