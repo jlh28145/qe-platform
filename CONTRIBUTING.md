@@ -5,7 +5,7 @@ employer code, documents, cases, infrastructure identifiers or credentials. Git 
 case/plan/profile definitions; PostgreSQL owns immutable runtime history. Changes to canonical
 algorithms, authorization or historical semantics require an ADR and compatibility tests.
 
-Start with the [developer setup](docs/development/mvp-walkthrough.md#setup) or [isolated Docker demo](docs/development/docker-demo.md).
+Start with the [developer setup](docs/development/setup.md) or [isolated Docker demo](docs/development/docker-demo.md).
 Run Ruff lint/format, strict mypy, TypeScript, Prettier, pytest and package build checks described in
 the [verification guide](docs/release/verification.md). Database tests require a fresh disposable DB;
 provider/browser tests are opt-in and must not target personal run history. Never disable integrity

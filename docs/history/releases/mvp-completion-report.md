@@ -54,7 +54,7 @@ compose*.yaml, Dockerfile, pyproject.toml, uv.lock, web/package-lock.json
 
 The final audit added the missing ID/tag selection requirement without changing existing snapshot
 bytes, secret-safe JSON request diagnostics, explicit keyboard-only operator evidence and this
-consolidated handover set. See [ADR-0027](../architecture/decisions/0027-mvp-completion-gaps.md).
+consolidated handover set. See [ADR-0027](../../architecture/decisions/0027-mvp-completion-gaps.md).
 
 ## Exact setup and checks
 
@@ -91,9 +91,9 @@ source .local/identity/env.sh
 QE_TEST_KEYCLOAK=1 QE_TEST_BROWSER=1 uv run pytest -q --tb=short
 ```
 
-Full details: [Docker setup](../development/docker-demo.md), [verification](verification.md),
-[operations/recovery](operations.md), [API/CLI](../reference/api-and-cli.md),
-[operator demonstration](demo-acceptance.md), [traceability](requirements-traceability.md).
+Full details: [Docker setup](../../development/docker-demo.md), [verification](../../release/verification.md),
+[operations/recovery](../../release/operations.md), [API/CLI](../../reference/api-and-cli.md),
+[operator demonstration](../../release/demo-acceptance.md), [traceability](../../release/requirements-traceability.md).
 
 ## Decisions and compatibility
 

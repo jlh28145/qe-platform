@@ -1,6 +1,6 @@
 # Immutable gate evaluations
 
-Apply the current migration head `0008` before starting the updated API (0007 introduced evaluations). In the execution workspace,
+Apply the current migration head `0009` before starting the updated API (0007 introduced evaluations). In the execution workspace,
 sign in as a project reviewer or admin, refresh the run, and choose **Record gate evaluation**.
 Project readers can inspect the history and original stored decision. An earlier evaluation
 is marked historical when execution advances. A pass is a policy result, not deployment approval.
@@ -11,7 +11,7 @@ is marked historical when execution advances. A pass is a policy result, not dep
 a UUID `Idempotency-Key` header, and this body (replace the revision with the current run revision):
 
 ```json
-{"expected_revision": 0, "policy_id": "default-release", "policy_version": 1}
+{"expected_revision": 0, "policy_id": "default-release", "policy_version": 2}
 ```
 
 A new evaluation returns 201. Retrying the same key/body/verified actor returns the original
@@ -25,7 +25,7 @@ sequence order (limit 1–100). Follow `next_after_sequence` while non-null.
 `GET /api/v1/runs/{run_id}/gate-evaluations/{evaluation_id}` returns the original receipt.
 Responses use `Cache-Control: no-store`. CI principals cannot evaluate gates.
 
-## Default policy version 1
+## Historical policy version 1 (legacy single-target evaluations only)
 
 Any current failed case produces `fail`, with separate critical/noncritical reasons.
 Otherwise, missing outcomes, blocked/skipped cases, cancellation, any unresolved import
@@ -52,11 +52,13 @@ PostgreSQL rejects updates, deletes and truncation of policy/evaluation history.
 when evaluations exist. Back up before applying migrations; restore backups instead of deleting
 historical decisions. Gate evaluation does not modify attempts, plan snapshots, or run closure.
 
-## Explicit coverage-aware policy version 2
+## Default coverage-aware policy version 2
 
-Select **Version 2 · every case/target pair** before recording a new evaluation, or send
+The browser initially selects **Version 2 · every case/target pair**. The API also defaults to 2, or send
 `{"expected_revision": N, "policy_id": "default-release", "policy_version": 2}` to the same API.
-The API default and the browser's initial selection remain version 1 for compatibility. A pending
+New explicit v1 evaluations on multi-target runs return 422 LEGACY_POLICY_MULTI_TARGET. Stored v1
+receipts remain unchanged and readable/exportable. Omitted-policy retries bind the stored original
+version; an explicit version change with the same key conflicts. A pending
 retry keeps its original policy/version/body/key and locks the selector until resolved/discarded.
 
 Version 2 evaluates the full selected-case/frozen-target cross product. A current failure on any
@@ -64,7 +66,7 @@ pair fails, including a critical-priority failure. Missing, blocked or skipped p
 Software-only runs use one explicit null-target scope. Cancellation, unresolved imports and empty
 selection retain the version-1 review rules. Completion is not required; evidence integrity is
 still not evaluated. This is conservative: there are no applicability exclusions or waivers, so
-an intentionally unexecuted pair still requires review. Existing run closure semantics are unchanged.
+an intentionally unexecuted pair still requires review. Normal completion separately requires an outcome for every selected case/target pair.
 
 The `qe-gate-evaluation-v2` receipt preserves the complete report and `qe-target-coverage-v1`
 snapshot at the same execution watermark, their separate `report_digest`/`coverage_digest`, and

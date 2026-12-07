@@ -3,7 +3,7 @@
 Prefer the [isolated Docker demo](../development/docker-demo.md) for evaluation. Its ports,
 credentials, Git source and volumes are separate from .env/.local/identity and personal run data.
 Always use its matching compose.env and project name. Its startup migrates before API readiness.
-The current head is 0008; protected history may prevent downgrade. Never disable history triggers
+The current head is 0009; protected history may prevent downgrade. Never disable history triggers
 to force a rollback. Prefer a forward fix or a tested backup restored into a new empty database.
 
 Stop/up retains history. down removes containers/network while retaining volumes. down -v is

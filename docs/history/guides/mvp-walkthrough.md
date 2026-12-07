@@ -7,29 +7,29 @@ immutable publication, frozen runs, manual attempt APIs and run closure are impl
 The execution workspace supports guided runs, evidence references and authenticated JUnit imports.
 Immutable release-gate evaluations are available; evidence uploads/alignment remain subsequent increments.
 
-Signed-in project readers can [compare frozen runs](run-comparison.md), including
+Signed-in project readers can [compare frozen runs](../../development/run-comparison.md), including
 pinned historical outcomes and build/target configuration differences.
 Comparison reports download as JSON/Markdown in the workspace or through `qe compare-runs`.
-[Run-list filters](run-filters.md) find exact frozen builds, targets and firmware.
+[Run-list filters](../../development/run-filters.md) find exact frozen builds, targets and firmware.
 
-[Per-target coverage](target-coverage.md) keeps each frozen unit’s outcomes and
+[Per-target coverage](../../development/target-coverage.md) keeps each frozen unit’s outcomes and
 unexecuted cases visible independently.
-[Gate policy version 2](gate-evaluations.md#explicit-coverage-aware-policy-version-2)
+[Gate policy version 2](../../development/gate-evaluations.md#default-coverage-aware-policy-version-2)
 can explicitly require every pair; historical version-1 decisions remain unchanged.
 Original gate receipts download as JSON/Markdown or through `qe gate-report`.
 
 ## Delivery and handover
 
-Start with the [completion report](../release/completion-report.md),
-[requirement evidence](../release/requirements-traceability.md),
-[API/CLI reference](../reference/api-and-cli.md), [operational recovery](../release/operations.md)
-and [security boundaries](../release/security-and-threats.md). This is a local-team MVP, not a
+Start with the [completion report](../releases/mvp-completion-report.md),
+[requirement evidence](../../release/requirements-traceability.md),
+[API/CLI reference](../../reference/api-and-cli.md), [operational recovery](../../release/operations.md)
+and [security boundaries](../../release/security-and-threats.md). This is a local-team MVP, not a
 production certification or a claim that the entire P1 roadmap/field-usability study is complete.
 
 ## Portfolio demo
 
 For a separate Docker stack with generated credentials and a verified two-run/gate walkthrough,
-use the [isolated Docker demo](docker-demo.md). It leaves your existing development
+use the [isolated Docker demo](../../development/docker-demo.md). It leaves your existing development
 stack separate and includes an optional recorded browser tour.
 
 ## Setup
@@ -129,7 +129,7 @@ compose.yaml, Dockerfile, uv.lock
 docs/                        # original architecture pack and implementation records
 ```
 
-Evidence-reference, ingestion and immutable gate-evaluation adapters are implemented. See [M0 decisions](../architecture/decisions/0008-m0-foundation.md) and
+Evidence-reference, ingestion and immutable gate-evaluation adapters are implemented. See [M0 decisions](../../architecture/decisions/0008-m0-foundation.md) and
 [implementation report](../planning/m0-implementation.md).
 
 ## Authoring
@@ -139,14 +139,14 @@ file. `kind` is `case`, `plan`, `environment_profile`, or `target_profile`; `sch
 fail, IDs are unique per kind within one project tree, plan references must resolve and must
 not repeat. Cases require title, priority, manual/automated type, and nonempty action/expected
 steps; labels and stable automation mapping are optional. Plans accept explicit IDs and
-[include_labels selectors](label-selection.md), resolved at the pinned commit. Steps keep their authored order.
+[include_labels selectors](../../development/label-selection.md), resolved at the pinned commit. Steps keep their authored order.
 Python models define the contract; examples illustrate it. Environment profiles embed an
 inline Draft 2020-12 JSON Schema and a validated example; remote/local `$ref` are unsupported.
 There are no backend URL fetches. YAML uses safe loading, rejects duplicate/non-string keys
 and limits files to 1 MB. Treat authoring trees as reviewed Git content; parser resource limits
 for a future remotely supplied definition service need a separate security review.
 
-The project contains only synthetic fixtures and is available under the [MIT License](../../LICENSE).
+The project contains only synthetic fixtures and is available under the [MIT License](../../../LICENSE).
 
 Local defaults use PostgreSQL port 55432 and API port 8001 to avoid common service conflicts.
 Set `QE_POSTGRES_PORT` and the port in `QE_DATABASE_URL` together when choosing another DB port.
@@ -157,37 +157,37 @@ or stop unrelated services to resolve a port conflict.
 ## M1 identity boundary
 
 The first M1 increment adds opt-in Keycloak sign-in and verified project permissions.
-Follow [local identity setup](identity.md) for generated credentials, Swagger
+Follow [local identity setup](../../development/identity.md) for generated credentials, Swagger
 sign-in, scoped CI verification and the real-provider tests. The default M0 startup still works
 with auth disabled. Protected publication, run creation and result APIs require enabled identity;
 the execution UI is available at /ui/.
-See [ADR-0009](../architecture/decisions/0009-oidc-authentication-boundary.md).
+See [ADR-0009](../../architecture/decisions/0009-oidc-authentication-boundary.md).
 
 ## Publish an immutable plan
 
-Follow [publication setup and walkthrough](publication.md) to migrate to
+Follow [publication setup and walkthrough](../../development/publication.md) to migrate to
 the current head, configure an allowlisted Git source and publish through Swagger. Published versions
 retain complete selected case content even after Git changes or becomes unavailable.
-See [ADR-0010](../architecture/decisions/0010-immutable-plan-publication.md) for transaction,
+See [ADR-0010](../../architecture/decisions/0010-immutable-plan-publication.md) for transaction,
 idempotency and database immutability decisions.
 
 Verification and scope: [M1 publication implementation record](../planning/m1-publication-implementation.md).
 
 ## Two-run context slice
 
-Follow the [two-run walkthrough](runs.md) to register a fictional unit and
+Follow the [two-run walkthrough](../../development/runs.md) to register a fictional unit and
 create two independent runs of one plan against distinct build/firmware configurations.
-The [design decision](../architecture/decisions/0011-frozen-run-contexts.md) explains pinned
+The [design decision](../../architecture/decisions/0011-frozen-run-contexts.md) explains pinned
 profiles, snapshot ownership, retry behavior and database enforcement.
 
 Verification and remaining scope: [frozen run implementation record](../planning/m1-run-contexts-implementation.md).
 
 ## Manual attempts and run closure
 
-Follow the [attempt API walkthrough](attempts.md) to record outcomes, retry a
+Follow the [attempt API walkthrough](../../development/attempts.md) to record outcomes, retry a
 submission, retest a case, inspect history and close a run. Executors/admins record attempts;
 authors/admins complete or cancel. Read the latest run revision before each new write.
-See [ADR-0012](../architecture/decisions/0012-append-only-execution-attempts.md) and the
+See [ADR-0012](../../architecture/decisions/0012-append-only-execution-attempts.md) and the
 [implementation record](../planning/m1-attempts-implementation.md).
 
 ## Execution workspace
@@ -197,24 +197,24 @@ API. Sign in through the screen, open a run ID, confirm the frozen target, recor
 and inspect preserved history. There are no OAuth client fields to fill in. Existing local
 identity fixtures need `uv run python scripts/configure_ui_identity.py` once while Keycloak
 is running; fresh demo fixtures already include this callback; existing fixtures need the helper.
-See [setup and workflow](execution-ui.md) and
-[ADR-0013](../architecture/decisions/0013-manual-execution-web.md).
+See [setup and workflow](../../development/execution-ui.md) and
+[ADR-0013](../../architecture/decisions/0013-manual-execution-web.md).
 
 ## Evidence metadata
 
 Attach existing log/video/photo/report/trace IDs or stable HTTPS references while recording an
 attempt. Optional source-native clock metadata is preserved without clock conversion or alignment.
 The platform does not retrieve artifacts or verify availability/checksums. See the
-[evidence walkthrough](evidence.md) and
-[ADR-0014](../architecture/decisions/0014-evidence-reference-metadata.md).
+[evidence walkthrough](../../development/evidence.md) and
+[ADR-0014](../../architecture/decisions/0014-evidence-reference-metadata.md).
 
 ## Project workspace
 
 The [workspace home](http://127.0.0.1:8001/ui/) lists authorized project runs. Authors/admins can
 select a published plan, fill pinned environment/target profile fields and create a frozen run
 without copying UUIDs or JSON into Swagger. See the
-[project walkthrough](project-workspace.md) and
-[ADR-0015](../architecture/decisions/0015-project-run-workspace.md).
+[project walkthrough](../../development/project-workspace.md) and
+[ADR-0015](../../architecture/decisions/0015-project-run-workspace.md).
 
 ## JUnit mapping preview (M2 groundwork)
 
@@ -224,7 +224,7 @@ uv run qe inspect-junit examples/junit-preview/lumen.xml examples smoke --framew
 
 This read-only command maps explicit testcase `qe.test_id` properties to selected working-tree
 automation metadata and preserves unresolved entries. It never ingests results or requires a
-database. See [preview usage](junit-preview.md),
+database. See [preview usage](../../development/junit-preview.md),
 [M1 acceptance](../planning/m1-acceptance.md) and
 [M2 implementation scope](../planning/m2-junit-preview-implementation.md).
 
@@ -233,8 +233,8 @@ database. See [preview usage](junit-preview.md),
 CI can import bounded reports into a selected frozen run, using explicit stable test IDs and
 target provenance. Mapped results append immutable attempts; unmatched entries remain in an
 original import receipt. The workspace can inspect these receipts and issues.
-See [integration instructions](junit-ingestion.md),
-[ADR-0017](../architecture/decisions/0017-atomic-junit-ingestion.md) and
+See [integration instructions](../../development/junit-ingestion.md),
+[ADR-0017](../../architecture/decisions/0017-atomic-junit-ingestion.md) and
 [implementation record](../planning/m2-junit-ingestion-implementation.md).
 
 ## Revision-pinned run reports
@@ -242,12 +242,12 @@ See [integration instructions](junit-ingestion.md),
 The workspace shows server-derived outcome totals and exports JSON/Markdown reports. Authorized
 clients can read historical committed revisions without later attempts changing their content.
 `qe run-report` uses the API with `QE_ACCESS_TOKEN` supplied securely through the environment.
-See [report usage](run-reports.md) and
-[ADR-0018](../architecture/decisions/0018-revision-pinned-run-reporting.md).
-These summaries are execution facts. Separate [gate evaluations](gate-evaluations.md) preserve policy decisions against a pinned report revision.
+See [report usage](../../development/run-reports.md) and
+[ADR-0018](../../architecture/decisions/0018-revision-pinned-run-reporting.md).
+These summaries are execution facts. Separate [gate evaluations](../../development/gate-evaluations.md) preserve policy decisions against a pinned report revision.
 
 
 The publication CLI completes the plan-publication part of REL-04:
 `uv run qe publish-plan lumen-demo smoke FULL_COMMIT --submission-id UUID`.
 It uses `QE_ACCESS_TOKEN` and the configured API source. Keep the UUID for identical retries.
-See [publication setup and CLI](publication.md#publish-from-the-cli).
+See [publication setup and CLI](../../development/publication.md#publish-from-the-cli).

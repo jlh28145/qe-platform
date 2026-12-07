@@ -8,15 +8,15 @@ Idempotency is about a delivery, not a test case. Preserve the same key/body aft
 response and create new attempts deliberately. Revision checks and parent locks complement keys;
 atomic imports need one observable receipt boundary rather than exposed intermediate revisions.
 
-A current case outcome across targets can hide a failure on another unit. Keep that established
-summary/policy meaning versioned and add explicit per-target coverage plus an opt-in policy rather
-than rewriting prior decisions. Gate exports must read original saved inputs and outcomes.
+A current case summary across targets can hide another unit's failure. New evaluations therefore
+default to strict per-target policy 2, while historical v1 decisions retain their original meaning.
+Ordinary completion also requires recorded case/target coverage. Gate exports read original saved
+inputs and outcomes rather than rewriting previous decisions.
 
 Readable execution needs server-created IDs and guided forms. Swagger examples are not real run IDs.
 The application supplies OAuth client/callback handling; a user's login name is not the client ID.
 A keyboard-only synthetic operator workflow is useful evidence but cannot replace an independent
-non-engineer usability session. One transient provider sign-in failure was observed during audit;
-it did not reproduce in the rerun or ten additional verified sign-ins. No auth checks were relaxed.
+non-engineer usability session. Independent review and current regression evidence are linked from the release assessment.
 
 Health, request IDs and bounded error codes aid diagnosis without logging OAuth codes or private
 payloads. A dump listing is not restore proof: test an actual restore into an isolated database and

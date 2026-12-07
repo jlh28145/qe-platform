@@ -10,7 +10,6 @@ remain unverified. This is local development packaging, not production deploymen
 
 ## Prepare and start
 
-From a fresh clone, switch to `chore/portfolio-showcase-v0.1` until it is merged into main.
 From the repository root:
 
 ```bash

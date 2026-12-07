@@ -23,14 +23,14 @@ Publication prints its verified JSON receipt. See command `--help` for complete 
 |---|---|---|
 | Diagnostics | GET /health, /ready | Public liveness/readiness; no DB details |
 | Identity | GET /api/v1/projects/{project}/identity; /access/{action} | Verified project identity; permission check does not perform a write |
-| Plans | POST /api/v1/plans/publish; GET /api/v1/plans/{id} | Publish author/admin; historical reads project reader |
+| Plans | POST /api/v1/plans/publish; GET /api/v1/plans/{id} | Publish author/admin; historical reads human project reader |
 | Project discovery | GET /api/v1/projects/{project}/runs, /plans, /targets | Project reader; bounded cursors and exact run filters |
 | Creation profiles | GET /api/v1/plans/{id}/profiles | Author/admin; pinned profile source required |
 | Target registration | POST /api/v1/projects/{project}/targets | Author/admin |
 | Runs | POST /api/v1/runs; GET /api/v1/runs/{id} | Create author/admin; read project reader |
 | Manual execution | POST /api/v1/runs/{id}/attempts; GET same | Execute executor/admin; history project reader |
 | Closure | POST /api/v1/runs/{id}/complete or /cancel | Author/admin |
-| Automation | POST /api/v1/runs/{id}/imports/junit; GET /imports and /imports/{import_id} | Import author/admin or scoped CI; receipt reads project reader |
+| Automation | POST /api/v1/runs/{id}/imports/junit; GET /imports and /imports/{import_id} | Import author/admin or scoped CI; receipt reads human project reader or owner-bound CI |
 | Run reports | GET /api/v1/runs/{id}/summary, /report, /coverage | Project reader; optional committed revision |
 | Comparison | GET /api/v1/run-comparison and /run-comparison/report | Both runs independently authorized; same project |
 | Gates | POST /api/v1/runs/{id}/gate-evaluations; GET history/{evaluation_id} and /report | Evaluate reviewer/admin; reads/exports project reader |
@@ -41,7 +41,8 @@ original receipt; conflicts/stale new submissions return 409. Imports are XML by
 with explicit framework/artifact/target/revision query metadata. Unknown stable mappings remain
 unresolved receipts and never become inferred passes.
 
-Gate policy defaults to version 1; version 2 requires explicit selection. Report/coverage revisions
+New gate evaluations default to policy 2; explicit new v1 evaluations of multi-target runs are rejected.
+Historical v1 receipts and identical retries retain their original meaning/bytes. Report/coverage revisions
 reject unobservable child events inside atomic imports. Comparison watermarks are independent,
 not a simultaneous global snapshot. Gate downloads read original saved inputs. All protected
 routes enforce server authorization, including direct clients that bypass the browser UI.

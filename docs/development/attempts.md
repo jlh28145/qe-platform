@@ -12,7 +12,7 @@ source .local/run-demo/env.sh
 uv run alembic upgrade head
 ```
 
-GET /ready must return 200 with the current migration head (0008). If restarting the API, use:
+GET /ready must return 200 with the current migration head (0009). If restarting the API, use:
 
 ```bash
 uv run uvicorn qe_platform.api:app --host 127.0.0.1 --port 8001 --no-access-log
@@ -66,14 +66,15 @@ An optional client_recorded_at must include a timezone; it does not change resul
 6. GET Run B: it is unchanged. Other runs' case/target IDs return 422 when submitted to Run A.
    Missing failure/blockage notes, unknown fields or missing/invalid UUID headers return 422.
 
-A current outcome describes the latest attempt per case across selected targets; this API does
-not track mandatory coverage for every case/target combination.
+The case summary projects the latest attempt across selected targets. Normal completion separately
+requires an outcome for every selected case/target pair; repeated attempts on one pair do not cover
+another target. Software-only runs use one null-target scope per case.
 
 ## Complete or cancel
 
 Executors cannot close runs. Reauthorize as demo-author. POST /api/v1/runs/{run_id}/complete
 with a new Idempotency-Key UUID and {"expected_revision": 2, "reason": "Synthetic review"}.
-If another case is still not_run, expect 409 RUN_INCOMPLETE and remaining_cases. Record an
+If another case is still not_run, expect 409 RUN_INCOMPLETE and remaining_pairs. Record an
 outcome for that case as demo-executor, using a new key and the latest revision, then retry
 completion as demo-author with a new key and refreshed revision. Passed, failed, blocked and
 skipped all qualify as recorded outcomes; completion is not a pass gate.

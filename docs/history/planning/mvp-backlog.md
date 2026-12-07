@@ -5,8 +5,8 @@
 ## Implemented delivery status
 
 The original issue tables below remain the baseline. Current M0–M3 engineering delivery and
-selected P1 progress are audited in the [completion report](../release/completion-report.md) and
-[requirement/evidence matrix](../release/requirements-traceability.md). Field-user studies and the
+selected P1 progress are audited in the [completion report](../releases/mvp-completion-report.md) and
+[requirement/evidence matrix](../../release/requirements-traceability.md). Field-user studies and the
 remaining P1 upload/alignment/triage roadmap are not claimed complete.
 
 M0-blocking review decisions were resolved: Keycloak local OIDC; authorized self-selection of runs;

@@ -52,7 +52,7 @@ No tests execute against or alter that run.
 7. A stale revision displays a conflict and retains visible input. Refresh run, review changed
    results and deliberately save again. The server does not overwrite another user's result.
 8. Switch account / sign in again ends the current provider session and opens a fresh login. Sign in as author/admin to
-   complete or cancel with a confirmation. Complete requires every case to have an outcome;
+   complete or cancel with a confirmation. Complete requires every selected case/target pair to have an outcome;
    failed/blocked/skipped outcomes still qualify. Cancellation requires a reason.
 
 Tokens and unresolved delivery drafts live in tab-scoped sessionStorage. Sign out clears them

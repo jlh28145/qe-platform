@@ -39,7 +39,7 @@ accepts HTTPS or loopback HTTP origins and limits downloads to 10 MB. Output fil
 (mode 600), and existing files are never overwritten. Default stdout output is also report data;
 handle observations/configuration according to your sharing policy. No DB credentials are needed.
 
-Reporting itself requires no migration beyond 0006; the current application head is 0008 for coverage-aware gate inputs. Rebuild assets and restart the API after updating source
+Reporting itself requires no migration beyond 0006; the current application head is 0009 for coverage-aware gate inputs. Rebuild assets and restart the API after updating source
 as described in execution-ui.md. Gates, immutable GateEvaluation storage and publication CLI remain
 follow-on M3 tasks. Gate policy decisions must reference exact summary/policy versions rather than
 reinterpret these counts as automatic release approval.

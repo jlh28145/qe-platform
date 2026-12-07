@@ -1,5 +1,6 @@
-# Architecture decision entry point
+# Architecture decisions
 
-Accepted baseline and implementation ADRs live in [architecture/decisions](../architecture/decisions/).
-That preserved directory is authoritative; this requested portfolio path is an index, not a duplicate.
-See [ADR-0027](../architecture/decisions/0027-mvp-completion-gaps.md) for completion-audit decisions.
+Start with the [concise rationale](../architecture/rationale.md), then inspect the
+[ADR collection](../architecture/decisions/). Baseline proposals are preserved; later decisions
+supersede provisional contracts. [ADR-0028](../architecture/decisions/0028-independent-review-remediation.md)
+records strict new gates/completion, restricted CI reads, credential-key heuristics and managed pools.

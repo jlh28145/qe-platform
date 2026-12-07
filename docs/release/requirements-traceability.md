@@ -15,11 +15,11 @@ means engineering functionality with the cited automated evidence, not an indepe
 | FR-06 independent repeated runs | Done: same plan, separate run/case/target/context/attempt records; frozen-run tests and combined M1 browser acceptance |
 | FR-07 extensible frozen environments | Done: pinned JSON Schemas and actual context snapshots; context/frozen-run tests and comparison UI |
 | FR-08 non-engineer execution | Implemented: guided responsive forms and recorded keyboard-only operator persona; browser test. Independent non-engineer usability study not performed |
-| FR-09 attributed append-only attempts | Done: actor, times, outcomes/reasons, evidence and retests; attempt/evidence/ledger tests |
+| FR-09 attributed append-only attempts | Done: actor, times, outcomes/reasons, evidence, retests and pair-complete closure; attempt/evidence/ledger tests |
 | FR-10 JUnit import | Done: explicit stable published mapping, original XML, unresolved receipts; JUnit/import/real-CI/browser tests |
 | FR-11 ingestion deduplication | Done: actor/key/byte/options fingerprint and atomic receipt; import concurrency/conflict tests |
 | FR-12 selected/executed report | Done: pinned JSON/Markdown, distinct not_run/blocked/skipped, frozen plan/context and attributable latest results; report tests |
-| FR-13 deterministic saved gates | Done: original policy 1 and explicitly selected per-target policy 2; immutable inputs/reasons, exports, downgrade guards; gate/coverage/export tests |
+| FR-13 deterministic saved gates | Done: original policy 1 and default per-target policy 2 with legacy multi-target creation refused; immutable inputs/reasons, exports, downgrade guards; gate/coverage/export tests |
 | FR-14 verified identity | Done: fixed-issuer/audience/client RS256 OIDC, project authorization and scoped CI; identity negative cases and actual Keycloak/browser jobs |
 | FR-15 separate author/executor flows | Done: no case-edit endpoint; executor cannot publish/manage targets; authorization and guided execution tests |
 | FR-16 registered target | Done: project-local fictional registry, selected actual run targets and confirmation; contexts/attempt/browser tests |
@@ -43,7 +43,7 @@ means engineering functionality with the cited automated evidence, not an indepe
 | Deliverable | Location |
 |---|---|
 | Requirements/domain entry point | [product index](../product/requirements-and-domain-model.md), preserved spec and domain model |
-| ADR collection | [ADR index](../adr/README.md), authoritative [decisions](../architecture/decisions/) |
+| ADR collection | [ADR index](../adr/README.md), authoritative [decisions](../architecture/decisions) |
 | Original sample cases/plans/profiles/results | examples/, tests/, scripts/prepare_run_demo.py and verify_docker_demo.py |
 | Local installation and CLI/API reference | [Docker demo](../development/docker-demo.md), [API/CLI reference](../reference/api-and-cli.md), README |
 | Implemented flow diagrams | [component/publication/context/evidence sequences](sequence-diagrams.md) |
@@ -51,7 +51,7 @@ means engineering functionality with the cited automated evidence, not an indepe
 | Automated checks/CI | [verification](verification.md), .github/workflows/ci.yml, tests/ and web/tests/ |
 | Recording/reproducible demo | [Docker walkthrough](../development/docker-demo.md), private release manifest/artifacts referenced by completion report |
 | Lessons/non-goals/security | [lessons](lessons-and-non-goals.md), [threat notes](security-and-threats.md), SECURITY.md |
-| Final delivery status | [completion report](completion-report.md) |
+| Final delivery status | [current remediation report](review-remediation.md) |
 
 ## Remaining work, not claimed complete
 

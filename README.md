@@ -4,7 +4,7 @@
 
 A passing result means little without knowing which instructions, build and device configuration produced it. QE Platform freezes that context, keeps every attempt, and preserves the inputs behind each release-gate decision—even after a retest passes.
 
-This personal, MIT-licensed project is an **engineering MVP**, developed with AI assistance; independent review of this showcase PR is pending. All examples and showcase data are fictional. It is not a production service or an independently validated operator-usability study.
+This personal, MIT-licensed project is an **engineering MVP**, developed with AI assistance and documented engineering review. All examples and showcase data are fictional. It is not a production service or an independently validated operator-usability study.
 
 ## See the workflow
 
@@ -30,7 +30,7 @@ These are captures of the running application, not mockups. [Capture provenance 
 - **Guided manual execution:** target confirmation, observations, attributed append-only attempts, idempotent retries and preserved retests.
 - **JUnit ingestion:** bounded parsing, explicit automation-ID mapping, atomic imports and retained unresolved entries.
 - **Reports and comparison:** revision-pinned JSON/Markdown, exact historical context filters, independent run comparison and per-target coverage.
-- **Saved gate receipts:** versioned policies, retained inputs/reasons and portable original decisions. Policy 2 explicitly checks each selected case/target pair; policy 1 remains compatible.
+- **Saved gate receipts:** versioned policies, retained inputs/reasons and portable original decisions. New evaluations default to policy 2 and check each selected case/target pair; historical policy-1 receipts retain their original bytes.
 - **Access controls:** verified OIDC/PKCE human sign-in, project roles, scoped CI credentials and server-side authorization.
 - **Evidence references:** typed external artifact metadata and native-clock provenance; no artifact retrieval or inferred synchronization.
 
@@ -41,8 +41,6 @@ Prerequisites: **Git, Python 3.12+, [uv](https://docs.astral.sh/uv/getting-start
 ```bash
 git clone https://github.com/jlh28145/qe-platform.git
 cd qe-platform
-# Before this PR is merged, select the completed showcase branch:
-git switch chore/portfolio-showcase-v0.1
 uv sync --locked --python 3.12
 uv run python scripts/prepare_docker_demo.py
 docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml up -d --build --wait --wait-timeout 240
@@ -69,7 +67,7 @@ flowchart LR
 
 **Stack:** Python 3.12+, FastAPI, Typer, Pydantic, SQLAlchemy, PostgreSQL 17, Alembic, TypeScript, Docker Compose and Keycloak. Pytest, Playwright, Ruff, mypy and GitHub Actions provide engineering verification.
 
-I built this to explore a common QE problem: reusing reviewed test instructions while builds, hardware and outcomes change. The design prioritizes historical meaning over a large feature surface:
+The documented design addresses reuse of reviewed instructions as builds, hardware and outcomes change. It prioritizes historical meaning over a large feature surface:
 
 - **Git owns authoring; PostgreSQL owns execution history.** Published content survives later Git edits or source unavailability.
 - **Retests append rather than overwrite.** Revision preconditions and actor-bound delivery keys handle concurrency and uncertain delivery; database guards protect historical records.
@@ -91,10 +89,10 @@ Engineering acceptance includes real database/provider/browser tests. It does **
 |---|---|
 | [Documentation index](docs/README.md) | Current guides and preserved architecture baseline |
 | [API and CLI](docs/reference/api-and-cli.md) | Endpoints, commands and permissions |
-| [Developer setup and walkthrough](docs/development/mvp-walkthrough.md) | Host setup and detailed feature runbooks |
+| [Developer setup](docs/development/setup.md) | Host setup and detailed feature runbooks |
 | [Verification](docs/release/verification.md) | Exact opt-in test setup; skipped tests are not acceptance |
 | [Showcase verification and checklist](docs/release/portfolio-readiness.md) | Current evidence, review gates and remaining work |
 | [v0.1.0 release notes — draft](docs/release/v0.1.0-release-notes.md) | Proposed first release; no tag or release published |
 | [Requirements traceability](docs/release/requirements-traceability.md) | Implemented scope and deferred requirements |
-| [MVP completion report](docs/release/completion-report.md) | Historical engineering handover and its dated evidence |
+| [Architectural rationale](docs/architecture/rationale.md) | Documented decisions and their engineering tradeoffs |
 | [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) | Contribution and disclosure policies |
