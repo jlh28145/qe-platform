@@ -167,6 +167,8 @@ class Publisher:
                     404, "PLAN_VERSION_NOT_FOUND", "Published plan does not exist"
                 )
             version, project = row
-            if identity.for_project(project) is None:
-                raise PublicationError(403, "PERMISSION_DENIED", "Project access denied")
+            if not allowed(identity.for_project(project), "read", project):
+                raise PublicationError(
+                    403, "PERMISSION_DENIED", "Project history requires read permission"
+                )
             return version_document(version, project)

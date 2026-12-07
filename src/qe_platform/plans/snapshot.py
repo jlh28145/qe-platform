@@ -54,5 +54,10 @@ def snapshot(plan: Plan, cases: list[Case]) -> Snapshot:
         items.append({"case": case, "revision_digest": digest(canonical_bytes(case))})
     metadata = plan.model_dump(mode="json")
     metadata["case_ids"] = sorted(metadata["case_ids"])
+    if plan.include_labels:
+        metadata["include_labels"] = sorted(set(plan.include_labels))
+    else:
+        # Preserve original qe-snapshot-v1 bytes for every existing explicit-ID plan.
+        metadata.pop("include_labels")
     content = canonical_bytes({"algorithm": "qe-snapshot-v1", "plan": metadata, "items": items})
     return Snapshot(content, digest(content))

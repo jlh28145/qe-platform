@@ -23,13 +23,21 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.11.2"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web && npm --prefix web run check && npm --prefix web run format:check && npm --prefix web run build
       - run: uv sync --locked --python 3.12
+      - run: uv run python scripts/check_documentation.py
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy src tests scripts
       - run: uv run pytest -q
       - run: uv run qe validate examples
       - run: uv run qe hash-plan examples smoke
+      - run: uv run qe inspect-junit examples/junit-preview/lumen.xml examples smoke --framework pytest
       - run: uv build
   container:
     runs-on: ubuntu-latest
@@ -56,17 +64,43 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.11.2"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web && npm --prefix web run check && npm --prefix web run format:check && npm --prefix web run build
       - run: uv sync --locked --python 3.12
       - run: uv run python scripts/prepare_identity.py
       - name: Allow the provider to read its private realm import
         # Hosted runner UID may differ from Keycloak's UID 1000. Retain mode 600.
         run: sudo chown 1000:0 .local/identity/qe-local-realm.json
       - run: docker compose -f compose.identity.yaml --profile identity up -d --wait --wait-timeout 180 keycloak
+      - run: cd web && npx playwright install --with-deps chromium
       - name: Verify real provider sign-in and machine scopes
         run: |
           source .local/identity/env.sh
-          QE_TEST_KEYCLOAK=1 uv run pytest tests/test_keycloak.py tests/test_publication_keycloak.py -q
+          QE_TEST_KEYCLOAK=1 QE_TEST_BROWSER=1 QE_TEST_BROWSER_PORT=8001 uv run pytest tests/test_keycloak.py tests/test_publication_keycloak.py tests/test_runs_keycloak.py tests/test_attempts_keycloak.py tests/test_import_keycloak.py tests/test_browser_keycloak.py -q
       - if: failure()
         run: docker compose -f compose.identity.yaml --profile identity logs keycloak
       - if: always()
         run: docker compose -f compose.identity.yaml --profile identity down
+  docker-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.2"
+      - run: uv sync --locked --python 3.12
+      - run: uv run python scripts/prepare_docker_demo.py
+      - run: docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml config --quiet
+      - run: docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml up -d --build --wait --wait-timeout 240
+      - run: uv run python scripts/verify_docker_demo.py
+      - name: Demo service diagnostics
+        if: failure()
+        run: docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml logs --tail 80 api migrate proxy
+      - name: Stop isolated demo
+        if: always()
+        run: docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml down

@@ -82,9 +82,15 @@ def prepare(directory: Path, port: int, api_port: int) -> None:
                 "publicClient": True,
                 "standardFlowEnabled": True,
                 "serviceAccountsEnabled": False,
-                "redirectUris": [f"http://127.0.0.1:{api_port}/docs/oauth2-redirect"],
+                "redirectUris": [
+                    f"http://127.0.0.1:{api_port}/docs/oauth2-redirect",
+                    f"http://127.0.0.1:{api_port}/ui/callback",
+                ],
                 "webOrigins": [f"http://127.0.0.1:{api_port}"],
-                "attributes": {"pkce.code.challenge.method": "S256"},
+                "attributes": {
+                    "pkce.code.challenge.method": "S256",
+                    "post.logout.redirect.uris": f"http://127.0.0.1:{api_port}/ui/signed-out",
+                },
             },
             {
                 **common,

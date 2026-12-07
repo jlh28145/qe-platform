@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 from alembic.config import Config
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, inspect, text
 
 from alembic import command
 
@@ -58,10 +58,11 @@ def publication_engine() -> Iterator[Engine]:
     schema = "qe_publication_" + uuid4().hex
     with admin.begin() as connection:
         connection.execute(text(f"CREATE SCHEMA {schema}"))
-    test_url = admin.url.update_query_dict({"options": f"-csearch_path={schema},public"})
+    test_url = admin.url.update_query_dict({"options": f"-csearch_path={schema}"})
     engine = create_engine(test_url, isolation_level="READ COMMITTED")
     try:
         with engine.begin() as connection:
+            assert not inspect(connection).get_table_names(), "test schema must start empty"
             config = Config("alembic.ini")
             config.attributes["connection"] = connection
             command.upgrade(config, "head")

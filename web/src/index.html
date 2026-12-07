@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QE Platform · Execution</title>
+    <link rel="stylesheet" href="/ui/assets/style.css" />
+    <script type="module" src="/ui/assets/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/ui/" class="brand">QE <span>Platform</span></a
+      ><span class="product">Execution workspace</span>
+      <div id="session"></div>
+    </header>
+    <main>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <button id="global-discard" class="secondary" type="button" hidden>
+        Discard pending delivery
+      </button>
+      <section id="welcome">
+        <p class="eyebrow">MANUAL EXECUTION</p>
+        <h1>Test with context.<br />Keep the whole story.</h1>
+        <p class="intro">
+          Follow frozen instructions, record what happened, and keep every
+          retest in history.
+        </p>
+        <form id="open-run">
+          <label for="run-id">Run ID</label>
+          <div class="inline">
+            <input
+              id="run-id"
+              required
+              placeholder="Paste the run UUID"
+              autocomplete="off"
+            /><button>Open run</button>
+          </div>
+        </form>
+        <p class="muted">
+          Runs are created from published plans.
+          <a href="/docs">Open API tools</a>
+        </p>
+        <section id="project-hub" hidden>
+          <h2>Project runs</h2>
+          <form id="project-form">
+            <label for="project-key">Project key</label>
+            <div class="inline">
+              <input id="project-key" required /><button id="browse-project">
+                Browse project
+              </button>
+            </div>
+          </form>
+          <form id="run-filter-form" class="card">
+            <h3>Filter runs</h3>
+            <p>
+              Exact matches against frozen run context. All filters combine.
+            </p>
+            <fieldset id="run-filter-fields">
+              <label for="filter-status">Status</label
+              ><select id="filter-status">
+                <option value="">Any status</option>
+                <option value="created">Created</option>
+                <option value="in_progress">In progress</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+              <label for="filter-plan">Published plan version ID</label
+              ><input id="filter-plan" />
+              <label for="filter-build">Build ID</label
+              ><input id="filter-build" maxlength="200" />
+              <label for="filter-target">Target asset ID</label
+              ><input id="filter-target" maxlength="80" />
+              <label for="filter-firmware">Firmware</label
+              ><input id="filter-firmware" maxlength="200" />
+              <button type="submit">Apply run filters</button
+              ><button type="button" id="clear-run-filters" class="secondary">
+                Clear run filters
+              </button>
+            </fieldset>
+            <p id="run-filter-summary" class="muted">No filters applied.</p>
+          </form>
+          <div id="project-runs"></div>
+          <button id="more-runs" type="button" class="secondary" hidden>
+            Load more runs
+          </button>
+          <form id="comparison-form" class="card">
+            <h2>Compare two runs</h2>
+            <p>
+              Choose runs from the list or paste their IDs. Leave revisions
+              blank for latest; results pin the actual revisions.
+            </p>
+            <fieldset id="comparison-fields">
+              <label for="compare-left">Left run ID</label
+              ><input id="compare-left" required />
+              <label for="compare-left-revision">Left revision (optional)</label
+              ><input
+                id="compare-left-revision"
+                type="number"
+                min="0"
+                max="2147483647"
+                step="1"
+              />
+              <label for="compare-right">Right run ID</label
+              ><input id="compare-right" required />
+              <label for="compare-right-revision"
+                >Right revision (optional)</label
+              ><input
+                id="compare-right-revision"
+                type="number"
+                min="0"
+                max="2147483647"
+                step="1"
+              />
+              <button type="submit">Compare runs</button>
+            </fieldset>
+            <div id="comparison-result" aria-live="polite"></div>
+          </form>
+          <form id="create-run-form" class="card" hidden>
+            <h2>Create a frozen run</h2>
+            <p class="muted">
+              Choose a published plan. Example values are starting points:
+              replace them with the actual build and target configuration. Leave
+              targets empty for a software-only run.
+            </p>
+            <fieldset id="create-fields">
+              <label for="plan-choice">Published plan</label
+              ><select id="plan-choice" required></select
+              ><button id="more-plans" type="button" class="secondary" hidden>
+                Load more plans
+              </button>
+              <label for="environment-choice">Environment profile</label
+              ><select id="environment-choice" required></select>
+              <div id="environment-fields"></div>
+              <h3>Targets (optional)</h3>
+              <div id="creation-targets"></div>
+              <button id="add-run-target" type="button" class="secondary">
+                Add registered target</button
+              ><button id="more-targets" type="button" class="secondary" hidden>
+                Load more targets
+              </button>
+              <label class="check"
+                ><input type="checkbox" required />I reviewed the actual build
+                and target values. They will be frozen for this run.</label
+              >
+            </fieldset>
+            <div class="inline">
+              <button id="create-run">Create frozen run</button
+              ><button
+                id="discard-creation"
+                type="button"
+                class="secondary"
+                hidden
+              >
+                Discard unresolved creation
+              </button>
+            </div>
+          </form>
+        </section>
+      </section>
+      <section id="workspace" hidden>
+        <div class="run-heading">
+          <div>
+            <p class="eyebrow" id="project"></p>
+            <h1 id="run-title"></h1>
+            <p class="muted" id="run-meta"></p>
+          </div>
+          <button id="refresh" class="secondary">Refresh run</button>
+        </div>
+        <section class="card summary-panel">
+          <div class="inline spread">
+            <h2>Run summary</h2>
+            <div class="inline">
+              <button id="download-json" type="button" class="secondary">
+                Download JSON</button
+              ><button id="download-markdown" type="button" class="secondary">
+                Download Markdown
+              </button>
+            </div>
+          </div>
+          <div id="summary-totals" class="summary-totals"></div>
+          <p class="muted">
+            Recorded includes blocked/skipped. Executed counts passed/failed
+            only. Counts are per case across targets, not a release decision.
+          </p>
+          <p id="summary-imports" class="muted"></p>
+          <details>
+            <summary>Report revision and content digest</summary>
+            <p id="summary-digest" class="muted"></p>
+          </details>
+        </section>
+        <section class="card">
+          <h2>Per-target execution coverage</h2>
+          <p>
+            Latest outcome for each selected case on each frozen target.
+            Recorded includes blocked/skipped; this view does not change
+            release-gate rules.
+          </p>
+          <p id="coverage-summary" class="muted"></p>
+          <div id="coverage-scopes"></div>
+          <details>
+            <summary>Coverage provenance</summary>
+            <p id="coverage-digest" class="muted"></p>
+          </details>
+        </section>
+        <div class="context-grid">
+          <section class="card">
+            <p class="eyebrow">FROZEN ENVIRONMENT</p>
+            <div id="environment"></div>
+          </section>
+          <section class="card">
+            <p class="eyebrow">SELECTED TARGETS</p>
+            <div id="targets"></div>
+          </section>
+        </div>
+        <details class="baseline">
+          <summary>Snapshot provenance</summary>
+          <pre id="provenance"></pre>
+        </details>
+        <div class="execution-grid">
+          <aside class="card">
+            <h2>Test cases</h2>
+            <p id="progress" class="muted"></p>
+            <nav id="case-list" aria-label="Test cases"></nav>
+          </aside>
+          <section class="card case-detail">
+            <div id="case-heading"></div>
+            <ol id="steps"></ol>
+            <form id="result-form">
+              <fieldset id="result-fields">
+                <legend>Record an outcome</legend>
+                <div id="target-choice">
+                  <label for="target-select">Target used</label
+                  ><select id="target-select"></select
+                  ><label class="check"
+                    ><input type="checkbox" id="confirm-target" />I confirmed
+                    this target and its frozen configuration.</label
+                  >
+                </div>
+                <label for="outcome">Outcome</label
+                ><select id="outcome" required>
+                  <option value="">Choose an outcome</option>
+                  <option value="passed">Pass</option>
+                  <option value="failed">Fail</option>
+                  <option value="blocked">Couldn't test (blocked)</option>
+                  <option value="skipped">Skip</option>
+                </select>
+                <label for="observation"
+                  >Observation
+                  <span class="muted">Required for fail or blocked</span></label
+                ><textarea
+                  id="observation"
+                  rows="4"
+                  maxlength="8000"
+                  placeholder="Describe what you observed. Do not enter credentials."
+                ></textarea>
+                <section class="evidence-compose">
+                  <h3>Existing evidence references</h3>
+                  <p class="muted">
+                    Optional lab IDs or HTTPS references. No upload or link
+                    retrieval. Availability and checksums are unverified.
+                  </p>
+                  <div id="evidence-editor"></div>
+                  <button id="add-evidence" type="button" class="secondary">
+                    Add evidence reference
+                  </button>
+                </section>
+                <div class="inline">
+                  <button id="save-result">Save attempt</button
+                  ><button id="discard" class="secondary" type="button" hidden>
+                    Discard unsent submission
+                  </button>
+                </div>
+                <p id="pending-note" class="muted"></p>
+              </fieldset>
+            </form>
+            <p id="read-only" class="muted" hidden></p>
+          </section>
+        </div>
+        <section class="card history">
+          <div class="inline spread">
+            <h2>Attempt history</h2>
+            <button id="more-history" class="secondary" hidden>
+              Load more attempts
+            </button>
+          </div>
+          <p class="muted">
+            Recorded in server revision order. A retest never replaces an
+            earlier attempt.
+          </p>
+          <div id="history"></div>
+        </section>
+        <section class="card history">
+          <div class="inline spread">
+            <h2>Automated imports</h2>
+            <button id="more-imports" type="button" class="secondary" hidden>
+              Load more imports
+            </button>
+          </div>
+          <p class="muted">
+            Matched results append attempts. Unresolved entries remain in their
+            original receipt.
+          </p>
+          <div id="imports"></div>
+        </section>
+        <section class="card history">
+          <div class="inline spread">
+            <h2>Release gate evaluations</h2>
+            <label for="gate-policy">Policy</label>
+            <select id="gate-policy">
+              <option value="1">Version 1 · across-target case outcomes</option>
+              <option value="2" selected>
+                Version 2 · every case/target pair
+              </option>
+            </select>
+            <button id="evaluate-gate" type="button" hidden>
+              Record gate evaluation
+            </button>
+          </div>
+          <p class="muted">
+            Version 1 uses across-target case outcomes. Version 2 checks every
+            selected case/target pair, including the no-target scope for
+            software-only runs. Failures fail; missing, blocked, skipped,
+            cancelled or unresolved imports need review. Evidence integrity is
+            not checked by either version. Saved decisions never update after
+            retests.
+          </p>
+          <button id="discard-gate" type="button" class="secondary" hidden>
+            Discard unresolved evaluation
+          </button>
+          <div id="gate-history"></div>
+          <button id="more-gates" type="button" class="secondary" hidden>
+            Load more evaluations
+          </button>
+        </section>
+        <section class="card" id="closure-panel">
+          <h2>Close this run</h2>
+          <p class="muted">
+            Completion means every selected case/target pair has an outcome. It
+            does not mean every case passed.
+          </p>
+          <label for="close-reason"
+            >Closure reason
+            <span class="muted">Required for cancellation</span></label
+          ><textarea id="close-reason" rows="2" maxlength="8000"></textarea>
+          <div class="inline">
+            <button id="complete" type="button">Complete run</button
+            ><button id="cancel-run" class="danger" type="button">
+              Cancel run
+            </button>
+          </div>
+          <pre id="closure"></pre>
+        </section>
+      </section>
+    </main>
+    <footer>
+      Git-authored definitions · Frozen context · Preserved history
+    </footer>
+  </body>
+</html>

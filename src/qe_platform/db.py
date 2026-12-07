@@ -1,8 +1,11 @@
 import uuid
 from datetime import datetime
 
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+from fastapi import Request
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import CheckConstraint, DateTime, String, Uuid, create_engine, func, text
+from sqlalchemy import CheckConstraint, DateTime, Engine, String, Uuid, create_engine, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -27,15 +30,36 @@ class Project(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
-def database_ready() -> bool:
-    engine = create_engine(Settings().database_url, connect_args={"connect_timeout": 2})
+def application_engine() -> Engine:
+    """One bounded, lazy-connecting pool per application instance/worker."""
+    return create_engine(
+        Settings().database_url,
+        connect_args={"connect_timeout": 3},
+        isolation_level="READ COMMITTED",
+        pool_pre_ping=True,
+        pool_size=5,
+        max_overflow=5,
+        pool_timeout=5,
+    )
+
+
+def pooled_engine(request: Request) -> Engine:
+    engine = getattr(request.app.state, "database_engine", None)
+    if not isinstance(engine, Engine):
+        from qe_platform.errors import DomainError
+
+        raise DomainError(503, "DATABASE_UNAVAILABLE", "Application database is not started")
+    return engine
+
+
+def database_ready(engine: Engine) -> bool:
     try:
+        # Supplied server runs from the checkout/image containing the migration scripts.
+        heads = set(ScriptDirectory.from_config(Config("alembic.ini")).get_heads())
         with engine.connect() as connection:
-            return (
-                connection.execute(text("SELECT version_num FROM alembic_version")).scalar()
-                == "0002"
+            actual: set[str] = set(
+                connection.execute(text("SELECT version_num FROM alembic_version")).scalars()
             )
+        return bool(heads) and actual == heads
     except Exception:
         return False
-    finally:
-        engine.dispose()

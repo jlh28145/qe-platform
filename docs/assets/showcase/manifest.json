@@ -1,0 +1,37 @@
+{
+  "captured_on": "2026-12-07",
+  "source_commit": "987ab91acc07ce7c1951b04da46f494b1a9fd64e",
+  "capture_script": "web/capture-showcase.mjs",
+  "fixture": "fresh synthetic Lumen demo after review remediation",
+  "pixel_modification": "none; browser page-section crops only",
+  "images": [
+    {
+      "file": "gate-history.png",
+      "bytes": 206441,
+      "width": 1184,
+      "height": 1586,
+      "sha256": "4fb248951c6690dd02a11676c27b0b5522a449365c6ac32df2cee179ef931b3b"
+    },
+    {
+      "file": "operator-workflow.png",
+      "bytes": 104688,
+      "width": 1184,
+      "height": 1062,
+      "sha256": "397d423382e083e4f2ec9b1eafa6caa7607e8fa285d618868eb707dcd8d1de3f"
+    },
+    {
+      "file": "project-workspace.png",
+      "bytes": 59380,
+      "width": 760,
+      "height": 593,
+      "sha256": "7c3d5e7e674a2ba63a5cbd590ff1b31134b6632cb7d519256aa8887a4f35a922"
+    },
+    {
+      "file": "run-comparison.png",
+      "bytes": 92916,
+      "width": 710,
+      "height": 747,
+      "sha256": "ddab0e19746f95f3d246da156481940140bf168af90070e893db95d300de38ab"
+    }
+  ]
+}

@@ -1,30 +1,31 @@
-# QE Management Platform — Architecture Review Pack (v0.1)
+# QE Platform documentation
 
-Personal, independently developed open-source portfolio project. **These files are designs, not an implemented application.** No NODA/PDW proprietary code, data, assets, or employer-specific test scenarios are included.
+Current implementation guidance and documented tradeoffs for a synthetic-data engineering MVP.
 
 ## Start here
 
-1. [`architecture/review-decisions.md`](architecture/review-decisions.md) — What we decided in Architecture Review #1.
-2. [`architecture/overview.md`](architecture/overview.md) — Components, data flows, interfaces, deployment, risks, boundaries.
-3. [`architecture/domain-model.md`](architecture/domain-model.md) — Logical model and integrity rules.
-4. [`architecture/api-contract-sketch.md`](architecture/api-contract-sketch.md) — Sample request/response shapes and failure codes.
-5. [`architecture/decisions/`](architecture/decisions/) — Seven ADRs with alternatives and consequences.
-6. [`planning/mvp-backlog.md`](planning/mvp-backlog.md) — M0–M3 user stories, acceptance criteria, and P1 deferrals.
-7. [`requirements/spec-v0.4.md`](requirements/spec-v0.4.md) — Preserved discovery baseline as input; not overwritten.
+- [Local Docker demo](development/docker-demo.md) · [host developer setup](development/setup.md)
+- [Architectural rationale](architecture/rationale.md) · [ADRs](adr/README.md)
+- [API/CLI and permissions](reference/api-and-cli.md)
+- [Verification](release/verification.md) · [release readiness](release/portfolio-readiness.md)
+- [Independent-review remediation](release/review-remediation.md)
+- [Security boundaries](release/security-and-threats.md) · [operations/recovery](release/operations.md)
+- [Release notes draft](release/v0.1.0-release-notes.md) · [authentic screenshots](assets/showcase/README.md)
 
-## North-star demonstration
+## Workflows
 
-Create YAML tests at pinned Git revision → publish immutable `smoke v1` → start Run A with product build and Device A config → non-engineer executes from browser, records result and evidence reference → start Run B from the **same plan version** against a different build/firmware → review distinct histories and environment snapshots. Then add JUnit ingestion, basic release gates and later approximate log/video alignment.
+[Author/publish](development/publication.md), [run contexts](development/runs.md),
+[manual execution](development/execution-ui.md), [attempts/closure](development/attempts.md),
+[JUnit ingestion](development/junit-ingestion.md), [reports](development/run-reports.md),
+[comparison](development/run-comparison.md), [coverage](development/target-coverage.md),
+[gates](development/gate-evaluations.md), [evidence references](development/evidence.md).
 
-## Architecture choices (short)
+## Requirements and history
 
-- Modular monolith: Python + FastAPI, Typer CLI, browser execution UI.
-- Git defines cases, plans, schemas and policies. PostgreSQL stores immutable published plans and all run history.
-- Manual and automated outcomes are append-only `ExecutionAttempt`s.
-- Versioned EnvironmentProfiles and immutable per-run EnvironmentSnapshots; TestTargets have independent frozen as-tested configurations.
-- P0 evidence metadata including timestamp provenance; P1 file upload and common-event alignment.
-- Scoped authorization; OIDC demo/deployment provider to be settled during M0.
+[Requirement traceability](release/requirements-traceability.md) describes implemented scope and
+explicit deferrals. The [original specification](requirements/spec-v0.4.md),
+[architecture baseline](architecture/overview.md) and [domain model](architecture/domain-model.md)
+are preserved design inputs; later ADRs and current code supersede provisional contracts.
 
-## Suggested first commit to a future source repository
-
-Commit this design pack under `docs/` as documentation, not as a project already implemented. Then create the application structure in separate development commits as the backlog items are completed. Review architecture decisions whenever new evidence challenges them.
+[Historical records](history/README.md) preserve handoffs, milestone plans and dated reports.
+They are available for provenance, outside the primary setup/review path.
