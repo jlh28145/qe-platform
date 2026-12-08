@@ -85,9 +85,7 @@ try {
   await page.locator("#compare-left-revision").fill("4");
   await page.locator("#compare-right").fill(manifest.run_b);
   await page.locator("#compare-right-revision").fill("0");
-  await page
-    .getByRole("button", { name: "Compare runs", exact: true })
-    .click();
+  await page.getByRole("button", { name: "Compare runs", exact: true }).click();
   const comparison = page.locator("#comparison-result");
   await expect(comparison).toContainText("Same published plan version.");
   await expect(comparison).toContainText("passed → not_run");
