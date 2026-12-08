@@ -9,6 +9,19 @@ The [remediation report](review-remediation.md) traces findings to fixes and reg
 The [architectural rationale](../architecture/rationale.md) describes documented tradeoffs.
 Earlier implementation/verification reports remain [archived](../history/README.md).
 
+## Publication follow-up (2026-12-08)
+
+The original checklist below records the **pre-publication state on 2026-12-07**;
+its unchecked items are historical, not a claim that the tag is still pending.
+The owner subsequently published [v0.1.0](https://github.com/jlh28145/qe-platform/releases/tag/v0.1.0)
+on 2026-12-07 with source, wheel, sdist, manifest and checksum assets.
+The release is a local engineering MVP, not a hosted/production service.
+
+The release-notes status has been reconciled with the published release. The
+recorded absence of an independent post-remediation re-review remains an evidence
+limitation unless separately documented; release publication alone is not a
+substitute for that review.
+
 ## Assessment and approval gates
 
 Engineering deliverables are verified for a local portfolio MVP, not production certification.
