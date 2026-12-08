@@ -29,6 +29,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --prefix web && npm --prefix web run check && npm --prefix web run format:check && npm --prefix web run build
+      - run: bash -n scripts/capture_qe_platform_demo.sh && node --check web/record-demo.mjs && node --check web/record-operator-demo.mjs
       - run: uv sync --locked --python 3.12
       - run: uv run python scripts/check_documentation.py
       - run: uv run ruff check .
@@ -98,6 +99,34 @@ jobs:
       - run: docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml config --quiet
       - run: docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml up -d --build --wait --wait-timeout 240
       - run: uv run python scripts/verify_docker_demo.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web && cd web && npx playwright install --with-deps chromium
+      - name: Verify read-only comparison and operator recordings against real local demo
+        run: |
+          cd web
+          node record-demo.mjs
+          node record-operator-demo.mjs
+          node record-operator-demo.mjs
+      - name: Check recorded video artifacts and single operator submission
+        run: |
+          uv run python - <<'PY'
+          import json
+          from pathlib import Path
+
+          demo = Path(".local/docker-demo")
+          manifest = json.loads((demo / "verified-runs.json").read_text())
+          operator = demo / "operator-recording"
+          receipt = json.loads((operator / ("operator-" + manifest["operator_run"] + ".json")).read_text())
+          assert receipt["operator_run"] == manifest["operator_run"]
+          assert receipt["revision"] == 1
+          assert (operator / receipt["video"]).stat().st_size > 0
+          assert list((demo / "recording").glob("*.webm"))
+          assert (demo / "recording" / "pinned-run-comparison.png").stat().st_size > 0
+          PY
       - name: Demo service diagnostics
         if: failure()
         run: docker compose --env-file .local/docker-demo/compose.env -f compose.demo.yaml logs --tail 80 api migrate proxy

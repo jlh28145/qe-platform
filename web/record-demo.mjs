@@ -71,8 +71,41 @@ try {
     path: resolve(output, "run-b-independent-context.png"),
   });
   await page.waitForTimeout(2000);
+
+  // The comparison is a real read-only API projection of two pinned revisions.
+  // Do not rely on project-list ordering: demo histories may contain older runs.
+  await page.goto(`${manifest.origin}/ui/`);
+  await expect(page.locator("#project-hub")).toBeVisible();
+  await page.locator("#project-key").fill("lumen-demo");
+  await page
+    .getByRole("button", { name: "Browse project", exact: true })
+    .click();
+  await expect(page.locator("#project-runs article").first()).toBeVisible();
+  await page.locator("#compare-left").fill(manifest.run_a);
+  await page.locator("#compare-left-revision").fill("4");
+  await page.locator("#compare-right").fill(manifest.run_b);
+  await page.locator("#compare-right-revision").fill("0");
+  await page.getByRole("button", { name: "Compare runs", exact: true }).click();
+  const comparison = page.locator("#comparison-result");
+  await expect(comparison).toContainText("Same published plan version.");
+  await expect(comparison).toContainText("passed → not_run");
+  for (const detail of await comparison.locator("details").all()) {
+    const summary = await detail.locator("summary").textContent();
+    if (summary?.endsWith("/build_id") || summary?.endsWith("/firmware")) {
+      await detail.locator("summary").click();
+    }
+  }
+  await expect(comparison).toContainText("portfolio-build-A");
+  await expect(comparison).toContainText("fictional-fw-B");
+  await comparison.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: resolve(output, "pinned-run-comparison.png"),
+  });
+  await page.waitForTimeout(4500);
   await context.close();
-  console.log(`Recorded synthetic demo tour and screenshots in ${output}`);
+  console.log(
+    `Recorded read-only synthetic run/gate/comparison tour in ${output}`,
+  );
 } finally {
   await browser.close();
 }

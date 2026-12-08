@@ -13,12 +13,24 @@ The video demonstrates a real locally running engineering MVP, rather than a sli
 On a Linux workstation with Docker/Compose v2, Python 3.12+, uv and Node 22+, from a cloned checkout:
 
 ```bash
+# Read-only tour: run history, preserved gate decisions and pinned A/B comparison.
 bash scripts/capture_qe_platform_demo.sh
+
+# Record the same tour plus ONE real synthetic operator save at revision 0.
+bash scripts/capture_qe_platform_demo.sh --with-operator
+
+# Use this when the operator run was already used by another demo:
+# appends fresh synthetic A/B/operator runs and records both scenes.
+bash scripts/capture_qe_platform_demo.sh --fresh-operator
 ```
 
-The script starts or reuses the isolated Docker demo, creates synthetic run history **only if a verified manifest is absent**, installs the locked frontend dependencies and captures the existing read-only Playwright tour. It retains existing Docker volumes and credentials; it neither uploads footage nor publishes it. Generated output remains in the Git-ignored `.local/docker-demo/recording/` folder.
+The script starts or reuses the isolated Docker demo, installs the locked frontend dependencies, and records the **read-only A/B comparison** along with the original gate/history tour. The operator mode additionally uses the project's real browser flow to select and confirm a fictional target, save one blocked result, and verify revision 1. It is **the only recording mode that changes execution history**.
 
-**Caution:** If an existing demo's volumes were removed but its manifest remains, the recording may fail. Don't silently regenerate the identity directory or erase its history; see [demo recovery guidance](../development/docker-demo.md). The script is not a substitute for watching, trimming and privacy-reviewing the final footage.
+The script retains existing Docker volumes and credentials. The `--fresh-operator` option explicitly invokes the full verifier again, **appending** three new synthetic runs and replacing only the private `verified-runs.json` pointers; old run history is retained. Repeating `--with-operator` with the same run ID will reuse a successful local video receipt rather than submit again. If an earlier operator attempt was saved without that receipt, the recording fails closed. Use `--fresh-operator` instead of attempting a second save on a used run.
+
+Videos and screenshots stay Git-ignored in `.local/docker-demo/recording/` and `.local/docker-demo/operator-recording/`. The recording includes login navigation: **remove the sign-in sequence during editing** and review all frames for secrets, tokens, accidental personal paths and unrelated data. Nothing is uploaded or published automatically.
+
+**Caution:** If an existing demo's volumes were removed but its manifest remains, the recording may fail. Do not silently regenerate the identity directory or erase its history; see [demo recovery guidance](../development/docker-demo.md). The script is not a substitute for watching, trimming, narrating and privacy-reviewing the final footage.
 
 ## Prepare a clean synthetic recording
 
@@ -45,7 +57,7 @@ node record-demo.mjs
 cd ..
 ```
 
-This saves a private WebM walkthrough and related screenshots/report under `.local/docker-demo/recording/`. It is **not** automatically public. Inspect and edit the footage locally before publishing. The existing read-only script cannot demonstrate saving a new manual attempt; use the separate `record-operator-demo.mjs` flow with a newly seeded operator run if that shot is wanted. Never mutate the historical seeded Run A for a staged recording.
+This saves a private WebM walkthrough plus genuine pinned A/B comparison and supporting screenshots under `.local/docker-demo/recording/`. The optional operator scene is produced separately with `record-operator-demo.mjs` using a fresh `operator_run`, **never** the historically seeded Run A. Both video files remain private until edited and reviewed. The one-command `--with-operator` or `--fresh-operator` options above orchestrate these scripts.
 
 ## Storyboard and optional voiceover
 
