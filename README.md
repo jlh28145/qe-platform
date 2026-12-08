@@ -36,6 +36,10 @@ These are captures of the running application, not mockups. [Capture provenance 
 - **Access controls:** verified OIDC/PKCE human sign-in, project roles, scoped CI ingestion with owner-bound receipts, and server-side authorization.
 - **Evidence references:** typed external artifact metadata and native-clock provenance; no artifact retrieval or inferred synchronization.
 
+### 🎬 QE Platform | 90-Second Product Walkthrough
+https://github.com/user-attachments/assets/ff3e8664-17f1-4bf8-8c2e-68d8b590e98f
+
+
 ## Try the local demo
 
 Prerequisites: **Git, Python 3.12+, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Docker with Compose v2**. Host Node is not required for this path; Docker builds the frontend. Docker Desktop must share the checkout directory.
