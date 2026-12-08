@@ -109,7 +109,7 @@ try {
       { operator_run: manifest.operator_run, revision: 1, video: basename(videoPath) },
       null,
       2,
-    ) + "\\n",
+    ) + "\n",
     { encoding: "utf8", flag: "wx", mode: 0o600 },
   );
   console.log(`Recorded keyboard-only synthetic operator workflow: ${videoPath}`);
