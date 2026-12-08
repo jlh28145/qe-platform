@@ -29,6 +29,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --prefix web && npm --prefix web run check && npm --prefix web run format:check && npm --prefix web run build
+      - name: Show recorder formatting differences on failure
+        if: failure()
+        run: cd web && npx prettier --write record-demo.mjs record-operator-demo.mjs && git diff -- record-demo.mjs record-operator-demo.mjs
       - run: bash -n scripts/capture_qe_platform_demo.sh && node --check web/record-demo.mjs && node --check web/record-operator-demo.mjs
       - run: uv sync --locked --python 3.12
       - run: uv run python scripts/check_documentation.py
