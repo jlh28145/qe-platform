@@ -77,13 +77,17 @@ try {
   await page.goto(`${manifest.origin}/ui/`);
   await expect(page.locator("#project-hub")).toBeVisible();
   await page.locator("#project-key").fill("lumen-demo");
-  await page.getByRole("button", { name: "Browse project", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Browse project", exact: true })
+    .click();
   await expect(page.locator("#project-runs article").first()).toBeVisible();
   await page.locator("#compare-left").fill(manifest.run_a);
   await page.locator("#compare-left-revision").fill("4");
   await page.locator("#compare-right").fill(manifest.run_b);
   await page.locator("#compare-right-revision").fill("0");
-  await page.getByRole("button", { name: "Compare runs", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Compare runs", exact: true })
+    .click();
   const comparison = page.locator("#comparison-result");
   await expect(comparison).toContainText("Same published plan version.");
   await expect(comparison).toContainText("passed → not_run");
@@ -101,7 +105,9 @@ try {
   });
   await page.waitForTimeout(4500);
   await context.close();
-  console.log(`Recorded read-only synthetic run/gate/comparison tour in ${output}`);
+  console.log(
+    `Recorded read-only synthetic run/gate/comparison tour in ${output}`,
+  );
 } finally {
   await browser.close();
 }
