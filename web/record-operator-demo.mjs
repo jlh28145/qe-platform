@@ -35,7 +35,9 @@ if (existsSync(receiptPath)) {
       "Previous operator capture receipt is incomplete. Inspect the run and video before retrying.",
     );
   }
-  console.log(`Operator run already recorded: ${receipt.video}. No new attempt submitted.`);
+  console.log(
+    `Operator run already recorded: ${receipt.video}. No new attempt submitted.`,
+  );
   process.exit(0);
 }
 const browser = await chromium.launch();
@@ -55,7 +57,11 @@ try {
   await expect(page.locator("#coverage-summary")).toContainText("Revision", {
     timeout: 15000,
   });
-  if (!(await page.locator("#coverage-summary").innerText()).includes("Revision 0")) {
+  if (
+    !(await page.locator("#coverage-summary").innerText()).includes(
+      "Revision 0",
+    )
+  ) {
     throw new Error(
       "Operator run is no longer at revision 0. No new attempt submitted. " +
         "Use --fresh-operator to append an isolated, fresh synthetic run.",
@@ -106,13 +112,19 @@ try {
   writeFileSync(
     receiptPath,
     JSON.stringify(
-      { operator_run: manifest.operator_run, revision: 1, video: basename(videoPath) },
+      {
+        operator_run: manifest.operator_run,
+        revision: 1,
+        video: basename(videoPath),
+      },
       null,
       2,
     ) + "\n",
     { encoding: "utf8", flag: "wx", mode: 0o600 },
   );
-  console.log(`Recorded keyboard-only synthetic operator workflow: ${videoPath}`);
+  console.log(
+    `Recorded keyboard-only synthetic operator workflow: ${videoPath}`,
+  );
 } finally {
   if (!contextClosed) await context.close().catch(() => {});
   await browser.close();
