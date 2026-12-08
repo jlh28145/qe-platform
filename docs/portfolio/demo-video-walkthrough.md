@@ -8,6 +8,18 @@ A recruiter or engineering manager should understand one question after watching
 
 The video demonstrates a real locally running engineering MVP, rather than a slide deck or a simulated dashboard. It deliberately avoids claiming production deployment, file storage, or independent usability certification.
 
+## One-command local recording
+
+On a Linux workstation with Docker/Compose v2, Python 3.12+, uv and Node 22+, from a cloned checkout:
+
+```bash
+bash scripts/capture_qe_platform_demo.sh
+```
+
+The script starts or reuses the isolated Docker demo, creates synthetic run history **only if a verified manifest is absent**, installs the locked frontend dependencies and captures the existing read-only Playwright tour. It retains existing Docker volumes and credentials; it neither uploads footage nor publishes it. Generated output remains in the Git-ignored `.local/docker-demo/recording/` folder.
+
+**Caution:** If an existing demo's volumes were removed but its manifest remains, the recording may fail. Don't silently regenerate the identity directory or erase its history; see [demo recovery guidance](../development/docker-demo.md). The script is not a substitute for watching, trimming and privacy-reviewing the final footage.
+
 ## Prepare a clean synthetic recording
 
 From a **freshly cloned copy** of the repository with Docker, Git, Python 3.12+, uv and Compose v2:
