@@ -8,7 +8,11 @@ This personal, MIT-licensed project is an **engineering MVP**, developed with AI
 
 ## See the workflow
 
-[Short video walkthrough recording guide](docs/portfolio/demo-video-walkthrough.md) explains how to capture and publish a reviewed synthetic demo; no public video is posted yet.
+### 🎬 QE Platform | 90-Second Product Walkthrough
+
+https://github.com/user-attachments/assets/ff3e8664-17f1-4bf8-8c2e-68d8b590e98f
+
+This is a recorded local demo using fictional test data, not a publicly hosted service. [Reproduce the walkthrough](docs/portfolio/demo-video-walkthrough.md) with the Docker and Playwright capture scripts.
 
 ![Guided manual execution with authored steps, target confirmation, outcome and observation fields](docs/assets/showcase/operator-workflow.png)
 
@@ -35,10 +39,6 @@ These are captures of the running application, not mockups. [Capture provenance 
 - **Saved gate receipts:** versioned policies, retained inputs/reasons and portable original decisions. New evaluations default to policy 2 and check each selected case/target pair; historical policy-1 receipts retain their original bytes.
 - **Access controls:** verified OIDC/PKCE human sign-in, project roles, scoped CI ingestion with owner-bound receipts, and server-side authorization.
 - **Evidence references:** typed external artifact metadata and native-clock provenance; no artifact retrieval or inferred synchronization.
-
-### 🎬 QE Platform | 90-Second Product Walkthrough
-https://github.com/user-attachments/assets/ff3e8664-17f1-4bf8-8c2e-68d8b590e98f
-
 
 ## Try the local demo
 
