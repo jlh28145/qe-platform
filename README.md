@@ -8,6 +8,8 @@ This personal, MIT-licensed project is an **engineering MVP**, developed with AI
 
 ## See the workflow
 
+[Short video walkthrough recording guide](docs/portfolio/demo-video-walkthrough.md) explains how to capture and publish a reviewed synthetic demo; no public video is posted yet.
+
 ![Guided manual execution with authored steps, target confirmation, outcome and observation fields](docs/assets/showcase/operator-workflow.png)
 
 1. Publish a selected YAML plan from a pinned Git commit.
